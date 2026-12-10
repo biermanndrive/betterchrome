@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 – 2026-12-10
+- Neue Startseite (neuer Tab): Uhr, Begrüßung, Websuche, Tagesfokus mit Fokus-Timer, Foto des Tages (Bing) oder eigenes Bild, Wetter (Open-Meteo), Apps oben rechts, Favoriten unten, Spruch des Tages.
+- Glas-Fenster rechts für To-Dos, Inbox, Notizen (Quick Notes + Notes), Termine (heute/morgen) und Timer – mit denselben Daten wie die Seitenleiste.
+- Einstellungen der Startseite direkt auf der Seite (Zahnrad unten rechts); gespeichert unter `settings.home`.
+
 ## Inbox-Empfänger (Supabase) – 2026-12-10
 - Fotos aus der Galerie kamen ohne Bild an: Der Dateiname (z. B. „IMG_0593“) wurde als geteilter Text gewertet und das Bild deshalb verworfen. Dateinamen gelten jetzt nicht mehr als Text.
 - Protokoll vermerkt Format und Größe angekommener Bilder (ohne Inhalt).

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Better Chrome",
-  "version": "2.3.1",
-  "description": "Leseliste, Inbox, Notes, To-Do, Kalender, Übersetzer, Timer, Rechner, Health-Erinnerungen und YouTube-Playlists in der Chrome-Seitenleiste.",
+  "version": "2.4.0",
+  "description": "Leseliste, Inbox, Notes, To-Do, Kalender, Übersetzer, Timer, Rechner, Health-Erinnerungen, YouTube-Playlists und eigene Startseite.",
   "minimum_chrome_version": "120",
   "permissions": [
     "sidePanel",
@@ -15,7 +15,8 @@
     "notifications",
     "alarms",
     "idle",
-    "scripting"
+    "scripting",
+    "search"
   ],
   "host_permissions": [
     "https://api-free.deepl.com/*",
@@ -24,7 +25,10 @@
     "https://www.googleapis.com/*",
     "https://oauth2.googleapis.com/*",
     "https://alvscrrcazpelazgfvlj.supabase.co/*",
-    "https://www.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://www.bing.com/*",
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*"
   ],
   "optional_host_permissions": [
     "https://*/*",
@@ -35,6 +39,9 @@
   },
   "side_panel": {
     "default_path": "sidepanel.html"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
   },
   "action": {
     "default_title": "Better Chrome öffnen",

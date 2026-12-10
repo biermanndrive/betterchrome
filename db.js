@@ -99,6 +99,23 @@ const DEFAULT_SETTINGS = {
     blueOn: true, blueTime: "20:00",
   },
   remindTab: "health",
+  // Eigene Startseite (neuer Tab)
+  home: {
+    name: "",
+    background: "daily",            // daily (Foto des Tages) | custom (eigenes Bild) | gradient
+    city: null,                      // { name, lat, lon } für das Wetter
+    showQuote: true,
+    apps: [
+      { name: "Gmail", url: "https://mail.google.com/" },
+      { name: "Google Kalender", url: "https://calendar.google.com/" },
+      { name: "Google Drive", url: "https://drive.google.com/" },
+      { name: "YouTube", url: "https://www.youtube.com/" },
+      { name: "WhatsApp", url: "https://web.whatsapp.com/" },
+      { name: "Google Maps", url: "https://maps.google.com/" },
+      { name: "Claude", url: "https://claude.ai/" },
+    ],
+    favorites: [],
+  },
 };
 
 let settings = structuredClone(DEFAULT_SETTINGS);
@@ -135,6 +152,7 @@ function mergeSettings(saved) {
   if (saved.remindTab === "health" || saved.remindTab === "events") s.remindTab = saved.remindTab;
   s.timer = { ...s.timer, ...(saved.timer || {}) };
   s.health = { ...s.health, ...(saved.health || {}) };
+  s.home = { ...s.home, ...(saved.home || {}) };
   return s;
 }
 

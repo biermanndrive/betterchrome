@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Neuer Tab</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="newtab.css">
+</head>
+<body>
+  <div id="bg" class="bg" aria-hidden="true"></div>
+  <div class="bg-shade" aria-hidden="true"></div>
+
+  <!-- Oben links: Datum, Kalenderwoche, Wetter -->
+  <header class="top-left">
+    <div id="date" class="date"></div>
+    <button id="weather" class="weather" hidden title="Wetter – Ort in den Einstellungen ändern"></button>
+  </header>
+
+  <!-- Oben rechts: deine Apps als Symbole -->
+  <nav id="apps" class="apps glass" aria-label="Apps"></nav>
+
+  <!-- Mitte: Uhr, Begrüßung, Suche, Fokus -->
+  <main class="center">
+    <div id="clock" class="clock">--:--</div>
+    <div id="greeting" class="greeting"></div>
+    <form id="search" class="search glass" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Im Web suchen" autocomplete="off" aria-label="Suchen">
+    </form>
+    <div id="focus" class="focus">
+      <label for="focus-input" class="focus-q">Was ist heute dein Fokus?</label>
+      <input id="focus-input" class="focus-input" type="text" autocomplete="off" maxlength="120">
+      <div id="focus-show" class="focus-show" hidden>
+        <button id="focus-check" class="focus-check" title="Erledigt" aria-label="Fokus erledigt"></button>
+        <span id="focus-text" class="focus-text"></span>
+        <button id="focus-timer" class="pill" title="Fokus-Timer mit diesem Ziel starten">Fokus-Timer</button>
+        <button id="focus-clear" class="pill ghost" title="Neuen Fokus setzen">Ändern</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Rechts: Werkzeuge -->
+  <aside class="rail" aria-label="Werkzeuge">
+    <button class="rail-btn glass" data-panel="todos"><svg viewBox="0 0 24 24"><path d="M4.5 7.5l1.8 1.8L9.5 6M4.5 15.5l1.8 1.8 3.2-3.3M12.5 8h7M12.5 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>To-Dos</span><b id="badge-todos" class="badge" hidden></b></button>
+    <button class="rail-btn glass" data-panel="inbox"><svg viewBox="0 0 24 24"><path d="M4 13.5l2.2-7.2A2 2 0 0 1 8.1 5h7.8a2 2 0 0 1 1.9 1.3l2.2 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18zM4 13.5h4.5l1.2 2h4.6l1.2-2H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Inbox</span><b id="badge-inbox" class="badge" hidden></b></button>
+    <button class="rail-btn glass" data-panel="notes"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h8l3.5 3.5v13H6.5zM14.5 3.5V7h3.5M9 11h6M9 14.5h6M9 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Notizen</span></button>
+    <button class="rail-btn glass" data-panel="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Termine</span></button>
+    <button class="rail-btn glass" data-panel="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.6 1.6M9.5 2.8h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="rail-timer-label">Timer</span></button>
+  </aside>
+
+  <!-- Aufklappendes Glas-Fenster für das gewählte Werkzeug -->
+  <section id="panel" class="panel glass" hidden>
+    <header class="panel-head">
+      <h2 id="panel-title"></h2>
+      <button id="panel-close" class="icon-btn" title="Schließen" aria-label="Schließen">×</button>
+    </header>
+
+    <div class="panel-body" data-body="todos" hidden>
+      <form id="todo-form" class="row"><input id="todo-new" class="field" type="text" placeholder="Neue Aufgabe …" autocomplete="off"></form>
+      <ul id="todo-list" class="plist"></ul>
+    </div>
+
+    <div class="panel-body" data-body="inbox" hidden>
+      <ul id="inbox-list" class="plist"></ul>
+    </div>
+
+    <div class="panel-body" data-body="notes" hidden>
+      <div class="sub-head">Quick Notes <span id="qn-status" class="muted"></span></div>
+      <textarea id="qn" class="field qn" placeholder="Schnell was notieren …"></textarea>
+      <div class="sub-head">Notes</div>
+      <ul id="notes-list" class="plist"></ul>
+    </div>
+
+    <div class="panel-body" data-body="cal" hidden>
+      <ul id="cal-list" class="plist"></ul>
+    </div>
+
+    <div class="panel-body" data-body="timer" hidden>
+      <div class="t-big"><div id="t-time" class="t-time">--:--</div><div id="t-phase" class="muted"></div></div>
+      <div id="t-start" class="t-row">
+        <button class="pill" data-start="pomodoro">🍅 Pomodoro</button>
+        <button class="pill" data-start="focus" data-min="50">Fokus 50 Min.</button>
+        <button class="pill" data-start="timer" data-min="5">Timer 5 Min.</button>
+      </div>
+      <div id="t-run" class="t-row" hidden>
+        <button id="t-go" class="pill">Pause</button>
+        <button id="t-stop" class="pill ghost">Stopp</button>
+      </div>
+    </div>
+
+    <p id="panel-login" class="muted login-hint" hidden>Melde dich einmal in der Better-Chrome-Seitenleiste an – dann erscheinen hier deine Daten.</p>
+  </section>
+
+  <!-- Unten: Favoriten, Spruch, Bildnachweis, Einstellungen -->
+  <footer class="bottom">
+    <nav id="favs" class="favs glass" aria-label="Favoriten"></nav>
+    <p id="quote" class="quote"></p>
+  </footer>
+  <a id="credit" class="credit" target="_blank" rel="noopener" hidden></a>
+  <button id="home-settings-open" data-icon="gear" class="corner-btn glass" title="Startseite anpassen" aria-label="Startseite anpassen"></button>
+
+  <!-- Einstellungen der Startseite -->
+  <div id="hs" class="modal" hidden>
+    <div class="modal-card glass">
+      <header class="panel-head"><h2>Startseite anpassen</h2><button id="hs-close" class="icon-btn" aria-label="Schließen">×</button></header>
+      <div class="hs-body">
+        <label class="hs-row"><span>Dein Name</span><input id="hs-name" class="field" type="text" placeholder="für die Begrüßung" autocomplete="off"></label>
+        <div class="hs-row"><span>Hintergrund</span>
+          <div class="seg" id="hs-bg">
+            <button data-bg="daily">Foto des Tages</button>
+            <button data-bg="custom">Eigenes Bild</button>
+            <button data-bg="gradient">Farbverlauf</button>
+          </div>
+        </div>
+        <div class="hs-row" id="hs-upload-row" hidden><span></span>
+          <label class="pill file-pill">Bild wählen …<input id="hs-file" type="file" accept="image/*" hidden></label>
+        </div>
+        <label class="hs-row"><span>Ort fürs Wetter</span>
+          <span class="row"><input id="hs-city" class="field" type="text" placeholder="z. B. Dortmund" autocomplete="off"><button id="hs-city-save" class="pill">Übernehmen</button></span>
+        </label>
+        <label class="hs-row"><span>Spruch unten</span><input id="hs-quote" type="checkbox"></label>
+        <h3>Apps oben rechts</h3>
+        <ul id="hs-apps" class="hs-list"></ul>
+        <form class="row hs-add" data-list="apps"><input class="field" name="name" placeholder="Name"><input class="field" name="url" placeholder="https://…"><button class="pill">Hinzufügen</button></form>
+        <h3>Favoriten unten</h3>
+        <ul id="hs-favs" class="hs-list"></ul>
+        <form class="row hs-add" data-list="favorites"><input class="field" name="name" placeholder="Name"><input class="field" name="url" placeholder="https://…"><button class="pill">Hinzufügen</button></form>
+        <p class="muted small">Tipp: Die Seite, auf der du gerade bist, kannst du in der Better-Chrome-Seitenleiste mit + in eine Leseliste legen – hier gehören die Seiten hin, die du täglich brauchst.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" hidden>
+    <span id="toast-msg"></span>
+    <button id="toast-undo" hidden>Rückgängig</button>
+  </div>
+
+  <script src="lib/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="db.js"></script>
+  <script src="home-cal.js"></script>
+  <script src="newtab.js"></script>
+  <script type="module" src="ical-loader.js"></script>
+</body>
+</html>

@@ -7,6 +7,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 - **Leselisten & Notes**: eigene Listen (umbenennen, anlegen, löschen), Unterordner, Stichworte, Listen- und Kartenansicht, Suche über Listen und Notes.
 - **YouTube-Modus**: echte YouTube-Playlists (Data API), aktuelles Video, Wiedergabeliste des Tabs, Liste „YouTube-Kanäle“, Ziehen zwischen Leselisten und Playlists.
 - **Werkzeuge unten**: Kalender (Google über iCal), Übersetzer (Chrome/DeepL), Shortcuts, To-Do, Timer (Pomodoro, Fokus, Timer), Taschenrechner (Strg+Umschalt+1), Erinnerungen mit Health (Wasser, Bewegung, Blaulicht).
+- **Startseite** (neuer Tab): Uhr, Suche, Tagesfokus, Foto des Tages, Wetter, Apps, Favoriten und Glas-Fenster für To-Dos, Inbox, Notizen, Termine, Timer.
 - **Mitteilungen** als Windows-Mitteilung oder Chrome-Hinweis, auch bei geschlossener Seitenleiste.
 
 ## Aufbau
@@ -18,6 +19,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 | `library.js`, `notes.js`, `notes-store.js`, `inbox.js` | Leselisten, Quick Notes/To-Dos, Notes, Inbox |
 | `tools.js`, `timer.js`, `health.js`, `youtube.js` | Kalender/Übersetzer/Shortcuts, Timer, Health, YouTube-Modus |
 | `yt-queue.js` | Inhaltsskript auf youtube.com (liest die Wiedergabeliste) |
+| `newtab.html/.css/.js`, `home-cal.js` | Startseite (neuer Tab) und deren Termine |
 | `calc.html/.js`, `notify.html/.js` | Taschenrechner- und Hinweis-Fenster |
 | `lib/` | supabase-js und ical.js (mit Lizenzen) |
 | `supabase/migrations/` | Datenbank-Schema (so in Supabase angewendet) |
