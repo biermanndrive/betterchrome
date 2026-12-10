@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Better Chrome</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <!-- Anmeldung (erscheint nur, wenn du nicht eingeloggt bist) -->
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="login-box card">
+      <img src="icons/icon48.png" alt="" class="login-logo">
+      <h2>Bei Better Chrome anmelden</h2>
+      <p class="muted small-text">Deine Daten liegen in deinem Supabase-Projekt.</p>
+      <input id="login-email" class="field" type="email" placeholder="E-Mail" autocomplete="username" required>
+      <input id="login-password" class="field" type="password" placeholder="Passwort" autocomplete="current-password" required>
+      <button id="login-submit" class="filled" type="submit">Anmelden</button>
+      <div id="login-status" class="muted small-text"></div>
+    </form>
+  </div>
+
+  <div class="main-wrap">
+    <main id="main">
+      <!-- Inbox + Quick Notes: ein Fenster, oben zwei Tabs -->
+      <section id="win-capture" class="win card" data-win="capture">
+        <div class="win-head">
+          <div class="tabs" role="tablist">
+            <button class="tab" data-tab="inbox" role="tab">Inbox<span id="inbox-count" class="tab-count"></span></button>
+            <button class="tab" data-tab="notes" role="tab">Quick Notes</button>
+          </div>
+          <span class="spacer"></span>
+          <span id="notes-status" class="muted"></span>
+          <button id="capture-reload" data-icon="reload" class="icon-btn" title="Neu laden" aria-label="Neu laden"></button>
+          <button id="capture-save" data-icon="save" class="icon-btn" title="In Notes speichern" aria-label="In Notes speichern"></button>
+        </div>
+        <div id="tab-inbox" class="tab-body">
+          <ul id="inbox-list" class="inbox-list"></ul>
+        </div>
+        <div id="tab-notes" class="tab-body" hidden>
+          <textarea id="notes" placeholder="Schnell was notieren …" spellcheck="true"></textarea>
+        </div>
+      </section>
+
+      <section id="win-library" class="win card" data-win="library">
+      <div id="yt-card" class="win-inner yt" hidden>
+        <div class="card-head yt-head">
+          <h2>YouTube-Playlists</h2>
+          <span class="spacer"></span>
+          <button id="yt-new" class="text-btn" hidden>Neue Playlist</button>
+        </div>
+
+        <div id="yt-current" class="yt-current" hidden draggable="true" title="Auf eine Playlist ziehen oder dort + klicken">
+          <img id="yt-current-thumb" alt="">
+          <div class="meta">
+            <div class="sub">Aktuelles Video</div>
+            <div id="yt-current-title" class="title"></div>
+          </div>
+        </div>
+
+        <!-- Wiedergabeliste vom Tab (z. B. auf der Startseite zusammengestellt) -->
+        <div id="yt-queue" class="yt-queue" hidden>
+          <div id="yt-queue-head" class="yt-queue-head" draggable="true" title="Ganze Liste auf eine Playlist ziehen">
+            <button id="yt-queue-toggle" class="chev" aria-label="Auf-/Zuklappen"></button>
+            <span id="yt-queue-title" class="yt-queue-title"></span>
+            <span id="yt-queue-count" class="cat-count"></span>
+          </div>
+          <ul id="yt-queue-list" class="yt-queue-list"></ul>
+        </div>
+
+        <div id="yt-new-row" class="row yt-new-row" hidden>
+          <input id="yt-new-name" class="field" type="text" placeholder="Name der neuen Playlist (privat)" autocomplete="off">
+          <button id="yt-new-save" class="filled">Anlegen</button>
+        </div>
+
+        <input id="yt-search" class="field" type="search" placeholder="Playlists und Videos durchsuchen …" autocomplete="off" hidden>
+        <div id="yt-status" class="muted small-text yt-status"></div>
+        <div id="yt-lists"></div>
+
+        <div id="yt-login" class="yt-setup" hidden>
+          <p class="small-text">Melde dich einmal mit deinem Google-Konto an, damit Better Chrome deine YouTube-Playlists anzeigen und bearbeiten darf.</p>
+          <div class="row">
+            <button id="yt-signin" class="filled">Mit Google anmelden</button>
+            <span class="spacer"></span>
+            <button id="yt-setup-again" class="text-btn">Einrichtung</button>
+          </div>
+        </div>
+
+        <div id="yt-setup" class="yt-setup" hidden>
+          <p class="small-text"><b>Einmalige Einrichtung (ca. 10 Minuten)</b> – Google verlangt dafür ein eigenes kleines Projekt:</p>
+          <ol class="small-text yt-steps">
+            <li><button class="link-btn" data-open="https://console.cloud.google.com/projectcreate">Google Cloud öffnen</button> und ein neues Projekt „Better Chrome“ anlegen.</li>
+            <li><button class="link-btn" data-open="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</button> im Projekt aktivieren.</li>
+            <li><button class="link-btn" data-open="https://console.cloud.google.com/auth/overview">Google Auth Platform</button> → „Jetzt starten“: App-Name „Better Chrome“, deine E-Mail, Zielgruppe „Extern“. Unter „Zielgruppe“ deine Gmail-Adresse als Testnutzer eintragen.</li>
+            <li><button class="link-btn" data-open="https://console.cloud.google.com/auth/clients">Clients</button> → „Client erstellen“ → Typ <b>Webanwendung</b> → unter „Autorisierte Weiterleitungs-URIs“ diese Adresse einfügen:</li>
+          </ol>
+          <div class="row">
+            <input id="yt-redirect" class="field mono" type="text" readonly>
+            <button id="yt-redirect-copy" class="text-btn">Kopieren</button>
+          </div>
+          <p class="small-text">5. Die angezeigte <b>Client-ID</b> kopieren und hier einfügen:</p>
+          <input id="yt-client" class="field mono" type="text" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+          <div class="row">
+            <button id="yt-client-save" class="filled">Speichern &amp; anmelden</button>
+          </div>
+        </div>
+
+        <div id="yt-foot" class="row yt-foot" hidden>
+          <button id="yt-watchlater" class="text-btn" title="„Später ansehen“ gibt Google nicht über die Schnittstelle frei – öffnet die Liste auf YouTube">Später ansehen</button>
+          <span class="spacer"></span>
+          <button id="yt-refresh" data-icon="reload" class="icon-btn" title="Neu laden" aria-label="Neu laden"></button>
+          <button id="yt-signout" class="text-btn">Abmelden</button>
+        </div>
+      </div>
+        <div id="yt-split" class="resizer yt-split" title="Ziehen, um die Leselisten zu vergrößern" hidden></div>
+        <div id="lib-card" class="win-inner lib">
+        <div class="search-row">
+          <input id="search" class="field" type="search" placeholder="Suchen oder nach Stichwort filtern …" autocomplete="off">
+          <button id="view-toggle" class="sq small-sq" title="Zur Kartenansicht wechseln" aria-label="Zur Kartenansicht wechseln">
+            <svg class="ico-cards" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13" width="17" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <svg class="ico-list" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="library"></div>
+        <div id="notes-split" class="resizer notes-split" title="Ziehen, um den Notes-Bereich zu vergrößern"></div>
+        <div id="notes-sec" class="notes-sec">
+          <div class="notes-head">
+            <span class="cat-name">Notes</span>
+            <span id="notes-count" class="cat-count"></span>
+            <span class="spacer"></span>
+            <button id="note-new" data-icon="plus" class="icon-btn small" title="Neue Notiz" aria-label="Neue Notiz"></button>
+          </div>
+          <ul id="notes-list" class="notes-list"></ul>
+        </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" role="status" hidden>
+      <span id="toast-msg"></span>
+      <button id="toast-undo" hidden>Rückgängig</button>
+    </div>
+  </div>
+
+  <div id="dock-resizer" class="resizer dock-resizer" title="Ziehen, um die Höhe zu ändern"></div>
+  <footer class="dock">
+    <div id="stage" class="stage card">
+      <!-- 1 · Kalender (Basis-Ebene) -->
+      <section id="pane-calendar" class="pane">
+        <div class="pane-head">
+          <div id="cal-title" class="pane-title"></div>
+          <button id="cal-connect" class="text-btn" hidden>Verbinden</button>
+          <button id="cal-today" class="text-btn">Heute</button>
+          <button id="cal-prev" class="chev" aria-label="Vorheriger Monat">‹</button>
+          <button id="cal-next" class="chev" aria-label="Nächster Monat">›</button>
+        </div>
+        <div id="cal-weekdays" class="cal-grid cal-weekdays"></div>
+        <div id="cal-days" class="cal-grid cal-days"></div>
+
+        <!-- Tagesansicht -->
+        <div id="day-view" class="sub-view slide" hidden>
+          <div class="pane-head">
+            <button id="day-back" class="chev" aria-label="Zurück zum Monat">‹</button>
+            <div id="day-title" class="pane-title"></div>
+            <button id="day-prev" class="chev" aria-label="Vorheriger Tag">‹</button>
+            <button id="day-next" class="chev" aria-label="Nächster Tag">›</button>
+          </div>
+          <ul id="day-events" class="day-events"></ul>
+          <div class="row">
+            <button id="day-new" class="filled">Neuer Termin</button>
+            <span class="spacer"></span>
+            <button id="day-open" class="text-btn" title="Diesen Tag in Google Kalender öffnen">Google</button>
+            <button id="day-settings" class="text-btn" title="Kalender verbinden oder trennen">Verwalten</button>
+          </div>
+        </div>
+
+        <!-- Kalender verbinden -->
+        <div id="cal-settings" class="sub-view" hidden>
+          <div class="pane-head">
+            <div class="pane-title">Google Kalender verbinden</div>
+            <button id="cal-settings-close" class="text-btn">Fertig</button>
+          </div>
+          <p class="muted small-text">
+            Google Kalender → Einstellungen → links deinen Kalender wählen → „Kalender integrieren“ →
+            <b>Privatadresse im iCal-Format</b> kopieren und hier einfügen. Weitere Kalender: je eine Adresse pro Zeile.
+          </p>
+          <textarea id="cal-urls" class="field cal-urls" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" spellcheck="false"></textarea>
+          <div class="row">
+            <button id="cal-save" class="filled">Speichern</button>
+            <button id="cal-open-settings" class="text-btn">Einstellungen öffnen</button>
+            <span class="spacer"></span>
+            <button id="cal-disconnect" class="text-btn">Trennen</button>
+          </div>
+          <div id="cal-status" class="muted small-text"></div>
+        </div>
+      </section>
+
+      <!-- 2 · Übersetzer -->
+      <section id="pane-translator" class="pane overlay">
+        <div class="tr-langs">
+          <select id="tr-src" class="field" aria-label="Ausgangssprache"></select>
+          <button id="tr-swap" class="chev" title="Sprachen tauschen" aria-label="Sprachen tauschen">⇄</button>
+          <select id="tr-tgt" class="field" aria-label="Zielsprache"></select>
+        </div>
+        <textarea id="tr-in" class="field tr-box" placeholder="Text eingeben …" spellcheck="false"></textarea>
+        <div id="tr-out" class="tr-box tr-out" aria-live="polite"></div>
+        <div id="tr-status" class="muted tr-status"></div>
+        <div class="tr-foot">
+          <button id="tr-engine" class="text-btn engine-btn" title="Übersetzungsdienst einstellen">Chrome</button>
+          <button id="tr-google" class="text-btn" hidden>Google</button>
+          <span class="spacer"></span>
+          <button id="tr-copy" data-icon="copy" class="icon-btn" title="Übersetzung kopieren" aria-label="Übersetzung kopieren"></button>
+          <button id="tr-go" class="filled">Übersetzen</button>
+        </div>
+
+        <div id="tr-settings" class="sub-view" hidden>
+          <div class="pane-head">
+            <div class="pane-title">Übersetzungsdienst</div>
+            <button id="tr-settings-close" class="text-btn">Fertig</button>
+          </div>
+          <p class="muted small-text">
+            Ohne Schlüssel nutzt Better Chrome den eingebauten Chrome-Übersetzer.
+            Mit einem DeepL-Schlüssel (DeepL API Free: 500.000 Zeichen pro Monat kostenlos) wird DeepL verwendet.
+            Der Schlüssel bleibt nur auf diesem PC gespeichert.
+          </p>
+          <input id="tr-key" class="field" type="password" placeholder="DeepL-API-Schlüssel einfügen" autocomplete="off">
+          <div class="row">
+            <button id="tr-key-save" class="filled">Speichern</button>
+            <button id="tr-key-del" class="text-btn">Entfernen</button>
+            <span class="spacer"></span>
+            <button id="tr-key-link" class="text-btn">Schlüssel holen</button>
+          </div>
+          <div id="tr-key-status" class="muted small-text"></div>
+        </div>
+      </section>
+
+      <!-- 3 · Shortcuts -->
+      <section id="pane-shortcuts" class="pane overlay">
+        <div class="pane-head">
+          <div id="sc-title" class="pane-title"></div>
+          <span id="sc-page" class="muted page-indicator"></span>
+          <button id="sc-prev" class="chev" aria-label="Vorherige Seite">‹</button>
+          <button id="sc-next" class="chev" aria-label="Nächste Seite">›</button>
+        </div>
+        <ul id="sc-list" class="sc-list"></ul>
+      </section>
+
+      <!-- 4 · To-Do -->
+      <section id="pane-todo" class="pane overlay">
+        <div class="pane-head">
+          <div class="pane-title">To-Do <span id="todo-count" class="muted"></span></div>
+          <button id="todo-clear" class="text-btn" hidden>Erledigte entfernen</button>
+        </div>
+        <input id="todo-input" class="field" type="text" placeholder="Neue Aufgabe … (Enter)" autocomplete="off">
+        <ul id="todo-list" class="todo-list"></ul>
+      </section>
+
+      <!-- 5 · Timer: Pomodoro, Fokus, allgemeiner Timer -->
+      <section id="pane-timer" class="pane overlay">
+        <div class="pane-head">
+          <div id="tm-modes" class="tabs" role="tablist">
+            <button class="tab" data-mode="pomodoro" role="tab">Pomodoro</button>
+            <button class="tab" data-mode="focus" role="tab">Fokus</button>
+            <button class="tab" data-mode="timer" role="tab">Timer</button>
+          </div>
+          <span class="spacer"></span>
+          <span id="tm-stats" class="muted tm-stats"></span>
+        </div>
+        <div class="tm-main">
+          <div class="tm-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="tm-track" cx="60" cy="60" r="52"/>
+              <circle id="tm-arc" class="tm-arc" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="tm-center">
+              <div id="tm-time" class="tm-time">25:00</div>
+              <div id="tm-phase" class="tm-phase"></div>
+            </div>
+          </div>
+          <div class="tm-side">
+            <!-- Pomodoro -->
+            <div id="tm-setup-pomodoro" class="tm-setup">
+              <div id="tm-pomo-info" class="small-text muted"></div>
+              <div id="tm-pomo-dots" class="tm-dots"></div>
+            </div>
+            <!-- Fokus -->
+            <div id="tm-setup-focus" class="tm-setup" hidden>
+              <input id="tm-goal" class="field tm-input" type="text" placeholder="Ziel: Woran arbeitest du?" autocomplete="off">
+              <div class="tm-chips" data-for="focus">
+                <button class="chip-btn" data-min="25">25</button>
+                <button class="chip-btn" data-min="50">50</button>
+                <button class="chip-btn" data-min="90">90</button>
+                <input id="tm-focus-min" class="field tm-min" type="number" min="1" max="600" value="50" aria-label="Minuten"><span class="muted">Min.</span>
+              </div>
+            </div>
+            <!-- Allgemeiner Timer -->
+            <div id="tm-setup-timer" class="tm-setup" hidden>
+              <input id="tm-label" class="field tm-input" type="text" placeholder="Wofür? (optional)" autocomplete="off">
+              <div class="tm-chips" data-for="timer">
+                <button class="chip-btn" data-min="1">1</button>
+                <button class="chip-btn" data-min="5">5</button>
+                <button class="chip-btn" data-min="10">10</button>
+                <button class="chip-btn" data-min="15">15</button>
+              </div>
+              <div class="tm-mmss">
+                <input id="tm-mm" class="field tm-min" type="number" min="0" max="999" value="10" aria-label="Minuten"><span class="muted">:</span>
+                <input id="tm-ss" class="field tm-min" type="number" min="0" max="59" value="0" aria-label="Sekunden"><span class="muted">Min. : Sek.</span>
+              </div>
+            </div>
+            <!-- Läuft -->
+            <div id="tm-running" class="tm-setup" hidden>
+              <div id="tm-run-label" class="tm-run-label"></div>
+              <div id="tm-run-end" class="small-text muted"></div>
+            </div>
+          </div>
+        </div>
+        <div class="tm-controls">
+          <button id="tm-go" class="filled tm-go">Start</button>
+          <button id="tm-skip" class="text-btn" hidden>Überspringen</button>
+          <span class="spacer"></span>
+          <button id="tm-stop" class="text-btn" hidden>Stopp</button>
+        </div>
+      </section>
+
+      <!-- 6 · Erinnerungen: Health (jetzt) und Termine (später) -->
+      <section id="pane-reminders" class="pane overlay">
+        <div class="pane-head">
+          <div id="rm-tabs" class="tabs" role="tablist">
+            <button class="tab" data-rtab="health" role="tab">Health</button>
+            <button class="tab" data-rtab="events" role="tab">Termine</button>
+          </div>
+          <span class="spacer"></span>
+          <label class="switch" title="Health-Erinnerungen an/aus"><input id="hl-enabled" type="checkbox" aria-label="Health-Erinnerungen an"><span class="switch-track"></span></label>
+        </div>
+
+        <div id="rm-health" class="rm-body">
+          <div class="hl-card">
+            <div class="hl-row">
+              <span class="hl-ico" aria-hidden="true">💧</span>
+              <div class="hl-main">
+                <div class="hl-title">Wasser <span id="hl-water-text" class="muted"></span></div>
+                <div class="hl-bar"><span id="hl-water-bar"></span></div>
+                <div id="hl-water-next" class="small-text muted"></div>
+              </div>
+              <button id="hl-refill" class="filled hl-btn">Nachgefüllt</button>
+            </div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-row">
+              <span class="hl-ico" aria-hidden="true">🚶</span>
+              <div class="hl-main">
+                <div class="hl-title">Bewegung</div>
+                <div id="hl-move-next" class="small-text muted"></div>
+              </div>
+              <button id="hl-moved" class="text-btn hl-btn" title="Zähler für Bewegung, frische Luft und Stehen neu starten">Erledigt</button>
+            </div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-row">
+              <span class="hl-ico" aria-hidden="true">🕶</span>
+              <div class="hl-main">
+                <div class="hl-title">Blaulichtfilter</div>
+                <div class="small-text muted">Brille aufsetzen ab <input id="hl-blue-time" class="hl-time" type="time" aria-label="Uhrzeit"></div>
+              </div>
+              <label class="switch" title="Blaulicht-Erinnerung an/aus"><input id="hl-blue-on" type="checkbox" aria-label="Blaulicht-Erinnerung"><span class="switch-track"></span></label>
+            </div>
+          </div>
+          <div id="hl-status" class="small-text muted hl-status"></div>
+        </div>
+
+        <div id="rm-events" class="rm-body reminders-empty" hidden>
+          <p class="small-text">Hier kannst du bald Termine abonnieren und bekommst kurz vorher eine Mitteilung, zum Beispiel:</p>
+          <ul class="small-text muted reminder-ideas">
+            <li>Bundesliga, Champions League, Nationalmannschaft</li>
+            <li>Tagesschau</li>
+            <li>Raketenstarts</li>
+            <li>Börse: IPOs und wichtige Termine</li>
+            <li>Fernsehprogramm</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <nav id="dock-nav" class="dock-nav" aria-label="Werkzeuge">
+      <button class="sq nav-item" data-nav="calendar" title="Kalender" aria-label="Kalender">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.8h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="translator" title="Übersetzer" aria-label="Übersetzer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h9M7.5 3v2.5M5 5.5c.8 3 2.9 5.4 6 6.6M10 5.5c-.8 3-2.9 5.4-6 6.6M12.5 21l4-10 4 10M14 17.3h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="shortcuts" title="Shortcuts" aria-label="Shortcuts">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14.5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="todo" title="To-Do" aria-label="To-Do">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.8l1.7 1.7L9 5.2M4 14.3l1.7 1.7L9 12.7M12.5 7h8M12.5 14.5h8M4 20h16.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="timer" title="Timer" aria-label="Timer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.6 1.6M9.5 2.8h5M19 6.5l1.3-1.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="calc" title="Taschenrechner (Strg+Umschalt+1)" aria-label="Taschenrechner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 6.8h7M8.6 11.5h.01M12 11.5h.01M15.4 11.5h.01M8.6 14.8h.01M12 14.8h.01M15.4 14.8h.01M8.6 18h.01M12 18h.01M15.4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="reminders" title="Erinnerungen &amp; Health" aria-label="Erinnerungen und Health">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.8 6 2.5 6.8H3.5C4.2 16 6 14.5 6 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="youtube" title="YouTube-Playlists" aria-label="YouTube-Playlists">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.3 9.2v5.6l4.7-2.8z" fill="currentColor"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="notes" title="Quick Notes" aria-label="Quick Notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.5h13a2 2 0 0 1 2 2V14l-6.5 6.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20.5 14H16a2 2 0 0 0-2 2v4.5M7.5 8.5h9M7.5 12.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="sq nav-item" data-nav="inbox" title="Inbox" aria-label="Inbox">
+        <span id="inbox-badge" class="nav-badge" hidden></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5h4.6l1.6 2.6h4.6l1.6-2.6h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 5h12l2.5 8.5v4.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="settings-open" data-icon="gear" class="sq" title="Einstellungen" aria-label="Einstellungen"></button>
+    </nav>
+  </footer>
+
+  <!-- Einstellungen: mittig über der Seitenleiste -->
+  <div id="settings" class="modal-backdrop" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">Einstellungen</h2>
+        <span class="spacer"></span>
+        <button id="settings-close" class="text-btn">Fertig</button>
+      </div>
+      <div class="modal-body">
+        <section class="set-group">
+          <h3>Fenster</h3>
+          <p class="muted small-text">Reihenfolge per Ziehen oder Pfeilen, Schalter blendet ein und aus.</p>
+          <ul id="set-windows" class="set-list"></ul>
+        </section>
+        <section class="set-group">
+          <h3>Leselisten</h3>
+          <p class="muted small-text">Umbenennen direkt im Feld, Reihenfolge per Pfeilen. Die YouTube-Kanäle erscheinen nur im YouTube-Modus.</p>
+          <ul id="set-lists" class="set-list"></ul>
+          <div class="row">
+            <input id="set-list-new" class="field" type="text" placeholder="Neue Liste …" autocomplete="off">
+            <button id="set-list-add" class="filled">Hinzufügen</button>
+          </div>
+        </section>
+        <section class="set-group">
+          <h3>Leiste unten</h3>
+          <p class="muted small-text">Reihenfolge, Seite (links/rechts) und Sichtbarkeit der Symbole. Das Zahnrad bleibt immer ganz rechts.</p>
+          <ul id="set-dock" class="set-list"></ul>
+        </section>
+        <section class="set-group">
+          <h3>Gesundheit</h3>
+          <p class="muted small-text">Wasser-, Bewegungs- und Steh-Erinnerungen kommen nur in diesem Zeitfenster und pausieren, wenn du länger nicht am PC bist.</p>
+          <div class="hs-grid">
+            <span>Zeitfenster</span>
+            <span class="hs-val"><input id="hs-from" class="field hs-time" type="time"> – <input id="hs-to" class="field hs-time" type="time"></span>
+            <span>Tage</span>
+            <span id="hs-days" class="hs-val hs-days"></span>
+            <span>Flaschengröße</span>
+            <span class="hs-val"><input id="hs-bottle" class="field hs-num" type="number" min="100" max="3000" step="50"><i class="unit">ml</i></span>
+            <span>Tagesziel</span>
+            <span class="hs-val"><input id="hs-goal" class="field hs-num" type="number" min="500" max="6000" step="100"><i class="unit">ml</i></span>
+            <span>Trinken alle</span>
+            <span class="hs-val"><input id="hs-drink" class="field hs-num" type="number" min="10" max="240"><i class="unit">Min.</i></span>
+            <span>Aufstehen alle</span>
+            <span class="hs-val"><input id="hs-move" class="field hs-num" type="number" min="15" max="480"><i class="unit">Min.</i></span>
+            <span>Frische Luft alle</span>
+            <span class="hs-val"><input id="hs-air" class="field hs-num" type="number" min="15" max="600"><i class="unit">Min.</i></span>
+            <span>Höhenverstellbarer Tisch</span>
+            <span class="hs-val" id="hs-desk-wrap"></span>
+            <span id="hs-stand-label">Im Stehen arbeiten alle</span>
+            <span class="hs-val" id="hs-stand-wrap"><input id="hs-stand" class="field hs-num" type="number" min="15" max="480"><i class="unit">Min.</i></span>
+          </div>
+        </section>
+        <section class="set-group">
+          <h3>Pomodoro</h3>
+          <div class="hs-grid">
+            <span>Fokus</span>
+            <span class="hs-val"><input id="ts-work" class="field hs-num" type="number" min="5" max="180"><i class="unit">Min.</i></span>
+            <span>Kurze Pause</span>
+            <span class="hs-val"><input id="ts-short" class="field hs-num" type="number" min="1" max="60"><i class="unit">Min.</i></span>
+            <span>Lange Pause</span>
+            <span class="hs-val"><input id="ts-long" class="field hs-num" type="number" min="5" max="90"><i class="unit">Min.</i></span>
+            <span>Lange Pause nach</span>
+            <span class="hs-val"><input id="ts-every" class="field hs-num" type="number" min="2" max="10"><i class="unit">Runden</i></span>
+            <span>Nächste Phase automatisch</span>
+            <span class="hs-val" id="ts-auto-wrap"></span>
+          </div>
+        </section>
+        <section class="set-group">
+          <h3>Erinnerungen</h3>
+          <div class="seg" role="radiogroup" aria-label="Art der Erinnerungen">
+            <label><input type="radio" name="notify" value="windows"> Windows-Mitteilung</label>
+            <label><input type="radio" name="notify" value="chrome"> Hinweis in Chrome</label>
+          </div>
+          <button id="notify-test" class="text-btn">Test-Erinnerung senden</button>
+        </section>
+        <section class="set-group">
+          <h3>iPhone-Kurzbefehl</h3>
+          <p class="muted small-text">Im Kurzbefehl bei „Inhalte von URL abrufen“ diese Adresse eintragen und beim Feld <span class="kv">token</span> den Schlüssel. Alles andere bleibt gleich.</p>
+          <div class="row">
+            <input id="set-fn-url" class="field mono" type="text" readonly>
+            <button id="set-fn-copy" class="text-btn">Kopieren</button>
+          </div>
+          <div class="row">
+            <button id="set-token-new" class="filled">Neuen Schlüssel erzeugen</button>
+            <span class="spacer"></span>
+            <span id="set-token-info" class="muted small-text"></span>
+          </div>
+          <div id="set-token-box" class="row" hidden>
+            <input id="set-token" class="field mono" type="text" readonly>
+            <button id="set-token-copy" class="text-btn">Kopieren</button>
+          </div>
+          <p id="set-token-hint" class="muted small-text" hidden>Der Schlüssel wird nur jetzt angezeigt. Ältere Schlüssel funktionieren nicht mehr.</p>
+        </section>
+        <section class="set-group">
+          <h3>Konto</h3>
+          <div class="row">
+            <span id="set-account" class="small-text"></span>
+            <span class="spacer"></span>
+            <button id="set-signout" class="text-btn">Abmelden</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="shortcuts-data.js"></script>
+  <script src="core.js"></script>
+  <script src="db.js"></script>
+  <script src="layout.js"></script>
+  <script src="library.js"></script>
+  <script src="notes.js"></script>
+  <script src="notes-store.js"></script>
+  <script src="inbox.js"></script>
+  <script src="tools.js"></script>
+  <script src="timer.js"></script>
+  <script src="health.js"></script>
+  <script src="youtube.js"></script>
+  <script src="main.js"></script>
+  <script type="module" src="ical-loader.js"></script>
+</body>
+</html>

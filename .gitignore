@@ -1,0 +1,9 @@
+# Lokale Dateien, Pakete und Test-Umgebungen
+*.zip
+.DS_Store
+Thumbs.db
+node_modules/
+test*/
+.env
+.env.*
+supabase/.temp/

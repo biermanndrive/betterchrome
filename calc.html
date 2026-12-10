@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Rechner · Better Chrome</title>
+  <link rel="icon" href="icons/icon32.png">
+  <style>
+    :root {
+      --bg: #282828; --surface: #3c3c3c; --key: #474747; --text: #e3e3e3; --muted: #a8abaf;
+      --primary: #a8c7fa; --pc: #004a77; --on-pc: #c2e7ff; --op: #36404d; --danger: #f2b8b5;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #ffffff; --surface: #f0f4f9; --key: #e3e9f1; --text: #1f1f1f; --muted: #5e6166;
+        --primary: #0b57d0; --pc: #d3e3fd; --on-pc: #041e49; --op: #dde3ec; --danger: #b3261e; color-scheme: light; }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font: 14px/1.3 "Google Sans Text", "Google Sans", system-ui, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; padding: 10px; gap: 8px; user-select: none;
+    }
+    .screen { background: var(--surface); border-radius: 16px; padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+    #expr {
+      width: 100%; border: 0; outline: none; background: transparent; color: var(--muted);
+      font: inherit; font-size: 15px; text-align: right; user-select: text;
+    }
+    #result {
+      font-size: 30px; font-weight: 500; text-align: right; min-height: 38px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; user-select: text;
+    }
+    #result.error { color: var(--danger); font-size: 16px; line-height: 38px; }
+    .keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-height: 0; }
+    .keys button {
+      border: 0; border-radius: 14px; background: var(--key); color: var(--text);
+      font: inherit; font-size: 18px; cursor: pointer; position: relative; min-height: 36px;
+    }
+    .keys button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity .12s; }
+    .keys button:hover::after { opacity: .08; }
+    .keys button:active::after { opacity: .16; }
+    .keys .op { background: var(--op); color: var(--primary); font-size: 20px; }
+    .keys .fn { background: transparent; box-shadow: inset 0 0 0 1px var(--key); color: var(--muted); font-size: 15px; }
+    .keys .eq { background: var(--pc); color: var(--on-pc); font-size: 22px; }
+    .hist { max-height: 96px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; }
+    .hist:empty { display: none; }
+    .hist button {
+      border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: right;
+      padding: 3px 6px; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hist button:hover { background: var(--surface); color: var(--text); }
+    .hist b { color: var(--text); font-weight: 500; }
+    #toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <input id="expr" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Rechnung" autofocus>
+    <div id="result" title="Klicken zum Kopieren" aria-live="polite">0</div>
+  </div>
+  <div id="hist" class="hist" aria-label="Verlauf"></div>
+  <div class="keys">
+    <button class="fn" data-k="C" title="Alles löschen (Entf)">C</button>
+    <button class="fn" data-k="()" title="Klammer">( )</button>
+    <button class="fn" data-k="%" title="Prozent">%</button>
+    <button class="op" data-k="÷">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button class="op" data-k="×">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button class="op" data-k="−">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button class="op" data-k="+">+</button>
+    <button class="fn" data-k="⌫" title="Zeichen löschen (Rücktaste)">⌫</button>
+    <button data-k="0">0</button>
+    <button data-k=",">,</button>
+    <button class="eq" data-k="=" title="Ergebnis (Enter)">=</button>
+  </div>
+  <div id="toast"></div>
+  <script src="calc.js"></script>
+</body>
+</html>
