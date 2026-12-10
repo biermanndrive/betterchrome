@@ -23,6 +23,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 | `home-widgets.js`, `home-cal.js`, `home-session.js` | Dashboard-Widgets mit Datenschicht `HomeData`, Termine, Sitzungs-/Bildschirmzeit-Pop-up |
 | `bg-screentime.js` | Bildschirmzeit-Messung im Hintergrund |
 | `calc.html/.js`, `notify.html/.js` | Taschenrechner- und Hinweis-Fenster |
+| `wallpapers/` | Mitgelieferte Hintergrundbilder (WebP) und Vorschaubilder in `thumbs/`; Liste in `WALLPAPERS` (newtab.js) |
 | `lib/` | supabase-js, ical.js und gridstack.js (mit Lizenzen) |
 | `supabase/migrations/` | Datenbank-Schema (so in Supabase angewendet) |
 | `supabase/functions/inbox/` | Edge Function für den iPhone-Kurzbefehl |

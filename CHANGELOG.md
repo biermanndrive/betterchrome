@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 – 2026-12-10
+- Startseite: drei mitgelieferte Hintergrundbilder („Bergtal“, „Gipfel“, „Abendlager“) im Ordner `wallpapers/`, wählbar über Einstellungen → Hintergrund → „Bilder“ mit Vorschaubildern.
+- „Bild wechseln“: nie, täglich oder bei jedem neuen Tab (dann immer ein anderes als zuletzt).
+- Neuer Standard-Hintergrund sind die Bilder; wer bisher nur den alten Standard „Foto des Tages“ hatte, wird einmalig umgestellt. Tagesfoto, eigenes Bild und Farbverlauf bleiben wählbar.
+
 ## 2.5.0 – 2026-12-10
 - Startseite neu: ruhige erste Ansicht mit Uhr, Begrüßung, Datum, Suche und 5 Symbol-Shortcuts; oben links Modus-Tabs (Default, Focus, Study, Entertainment – vorerst ohne Funktion), oben rechts Seitenleiste, Sitzung und Einstellungen.
 - Dashboard: Runterscrollen, Klick ins untere Drittel oder Pfeil nach unten. Widgets frei verschieben und größer/kleiner ziehen (gridstack.js), hinzufügen und entfernen. Erste Widgets: Wetter (Bright Sky / DWD), Kalender, To-Dos, Weltuhr (24 Zeitzonen, eigene Stadtnamen), beliebig viele Quicklink-Felder.

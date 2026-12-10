@@ -103,7 +103,9 @@ const DEFAULT_SETTINGS = {
   home: {
     name: "",
     mode: "default",                // default | focus | study | entertainment (vorerst nur Anzeige)
-    background: "daily",            // daily (Foto des Tages) | custom (eigenes Bild in Supabase) | gradient
+    background: "gallery",          // gallery (mitgelieferte Bilder) | daily (Foto des Tages) | custom (eigenes Bild in Supabase) | gradient
+    gallery: "bergtal",             // gewähltes Bild aus wallpapers/ (siehe WALLPAPERS in newtab.js)
+    bgRotate: "off",                // off | day (täglich wechseln) | tab (bei jedem neuen Tab)
     customBg: null,                 // Pfad im Storage-Bucket "wallpapers"
     city: null,                     // { name, lat, lon } für das Wetter (Bright Sky)
     shortcuts: [
@@ -150,6 +152,11 @@ function mergeSettings(saved) {
   if (saved.remindTab === "health" || saved.remindTab === "events") s.remindTab = saved.remindTab;
   s.timer = { ...s.timer, ...(saved.timer || {}) };
   s.health = { ...s.health, ...(saved.health || {}) };
+  // Vor 2.6.0 gab es noch keine Bilder-Galerie: „Foto des Tages“ war nur der Standard,
+  // deshalb einmalig auf die mitgelieferten Bilder umstellen.
+  if (saved.home && !("gallery" in saved.home) && (saved.home.background || "daily") === "daily") {
+    saved = { ...saved, home: { ...saved.home, background: "gallery" } };
+  }
   s.home = { ...s.home, ...(saved.home || {}) };
   return s;
 }

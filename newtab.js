@@ -49,6 +49,34 @@ function updateDashHeader() {
 }
 
 // ================= Hintergrund =================
+// Mitgelieferte Bilder (Ordner wallpapers/, Vorschaubilder in wallpapers/thumbs/).
+// Neue Bilder: Datei als .webp ablegen und hier eintragen.
+const WALLPAPERS = [
+  { id: "bergtal", name: "Bergtal" },
+  { id: "gipfel", name: "Gipfel" },
+  { id: "abendlager", name: "Abendlager" },
+];
+let shownWallpaper = null; // gerade angezeigtes Galerie-Bild (für die Markierung in den Einstellungen)
+
+async function pickWallpaper() {
+  const h = H();
+  const ids = WALLPAPERS.map((w) => w.id);
+  if (h.bgRotate === "day") {
+    const d = new Date();
+    const dayNo = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return ids[dayNo % ids.length];
+  }
+  if (h.bgRotate === "tab") {
+    // Bei jedem neuen Tab ein anderes Bild als beim letzten Mal
+    const { homeBgLast } = await chrome.storage.local.get("homeBgLast");
+    const pool = ids.length > 1 ? ids.filter((id) => id !== homeBgLast) : ids;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    chrome.storage.local.set({ homeBgLast: id }).catch(() => {});
+    return id;
+  }
+  return ids.includes(h.gallery) ? h.gallery : ids[0];
+}
+
 function setBackground(url, meta) {
   const bg = $("#bg");
   if (!url) {
@@ -73,6 +101,11 @@ function setBackground(url, meta) {
 async function applyBackground() {
   const mode = H().background;
   if (mode === "gradient") return setBackground(null);
+  if (mode === "gallery") {
+    shownWallpaper = await pickWallpaper();
+    if (!$("#hs").hidden) renderHomeSettings();
+    return setBackground(`wallpapers/${shownWallpaper}.webp`);
+  }
   if (mode === "custom") {
     const { homeBgCustom } = await chrome.storage.local.get("homeBgCustom");
     if (homeBgCustom?.path && homeBgCustom.path === H().customBg) return setBackground(homeBgCustom.dataUrl);
@@ -258,6 +291,26 @@ function renderHomeSettings() {
   if (document.activeElement !== $("#hs-name")) $("#hs-name").value = h.name || "";
   document.querySelectorAll("#hs-bg button").forEach((b) => b.classList.toggle("on", b.dataset.bg === h.background));
   $("#hs-upload-row").hidden = h.background !== "custom";
+  $("#hs-gallery-rows").hidden = h.background !== "gallery";
+  document.querySelectorAll("#hs-rotate button").forEach((b) => b.classList.toggle("on", b.dataset.rotate === (h.bgRotate || "off")));
+  const current = shownWallpaper || h.gallery;
+  $("#hs-gallery").replaceChildren(...WALLPAPERS.map((w) => {
+    const b = el("button", "wp-thumb" + (w.id === current ? " on" : ""));
+    b.type = "button";
+    b.title = w.name;
+    b.setAttribute("aria-pressed", String(w.id === current));
+    b.style.backgroundImage = `url("wallpapers/thumbs/${w.id}.webp")`;
+    b.append(el("span", "wp-name", w.name));
+    b.addEventListener("click", () => {
+      // Ein Bild fest auswählen; ein automatischer Wechsel wird dabei ausgeschaltet
+      H().gallery = w.id;
+      H().background = "gallery";
+      H().bgRotate = "off";
+      saveSettings();
+      applyBackground();
+    });
+    return b;
+  }));
   if (document.activeElement !== $("#hs-city")) $("#hs-city").value = h.city?.name || "";
   const list = h.shortcuts || [];
   $("#hs-shortcuts").replaceChildren(...list.map((item, i) => {
@@ -298,6 +351,12 @@ document.querySelectorAll("#hs-bg button").forEach((b) => b.addEventListener("cl
   saveSettings();
   renderHomeSettings();
   if (b.dataset.bg === "custom" && !H().customBg) return $("#hs-file").click();
+  applyBackground();
+}));
+document.querySelectorAll("#hs-rotate button").forEach((b) => b.addEventListener("click", () => {
+  H().bgRotate = b.dataset.rotate;
+  saveSettings();
+  renderHomeSettings();
   applyBackground();
 }));
 $("#hs-file").addEventListener("change", (e) => {

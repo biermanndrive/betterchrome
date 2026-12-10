@@ -103,9 +103,20 @@
         <label class="hs-row"><span>Dein Name</span><input id="hs-name" class="field" type="text" placeholder="für die Begrüßung" autocomplete="off"></label>
         <div class="hs-row"><span>Hintergrund</span>
           <div class="seg" id="hs-bg">
-            <button data-bg="daily">Foto des Tages</button>
+            <button data-bg="gallery">Bilder</button>
+            <button data-bg="daily">Tagesfoto</button>
             <button data-bg="custom">Eigenes Bild</button>
             <button data-bg="gradient">Farbverlauf</button>
+          </div>
+        </div>
+        <div id="hs-gallery-rows" hidden>
+          <div class="hs-row"><span></span><div id="hs-gallery" class="wp-grid"></div></div>
+          <div class="hs-row"><span>Bild wechseln</span>
+            <div class="seg" id="hs-rotate">
+              <button data-rotate="off">Nie</button>
+              <button data-rotate="day">Täglich</button>
+              <button data-rotate="tab">Bei jedem Tab</button>
+            </div>
           </div>
         </div>
         <div class="hs-row" id="hs-upload-row" hidden><span></span>
