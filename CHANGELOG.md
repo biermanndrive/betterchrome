@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 – 2026-12-10
+- Startseite neu: ruhige erste Ansicht mit Uhr, Begrüßung, Datum, Suche und 5 Symbol-Shortcuts; oben links Modus-Tabs (Default, Focus, Study, Entertainment – vorerst ohne Funktion), oben rechts Seitenleiste, Sitzung und Einstellungen.
+- Dashboard: Runterscrollen, Klick ins untere Drittel oder Pfeil nach unten. Widgets frei verschieben und größer/kleiner ziehen (gridstack.js), hinzufügen und entfernen. Erste Widgets: Wetter (Bright Sky / DWD), Kalender, To-Dos, Weltuhr (24 Zeitzonen, eigene Stadtnamen), beliebig viele Quicklink-Felder.
+- Pop-up „Sitzung“: CPU, Arbeitsspeicher, Tabs, Akku (falls vorhanden), zuletzt geschlossen/besucht. Reiter „Bildschirmzeit“: eigene Messung pro Website und Tag (Supabase `screen_time`).
+- Eigenes Hintergrundbild liegt jetzt in Supabase (Bucket `wallpapers`); Dashboard-Anordnung in der Tabelle `home_widgets`.
+- Entfernt: Tagesfokus, App-Leiste oben rechts, Werkzeug-Knöpfe rechts, Favoriten und Spruch unten.
+
 ## 2.4.0 – 2026-12-10
 - Neue Startseite (neuer Tab): Uhr, Begrüßung, Websuche, Tagesfokus mit Fokus-Timer, Foto des Tages (Bing) oder eigenes Bild, Wetter (Open-Meteo), Apps oben rechts, Favoriten unten, Spruch des Tages.
 - Glas-Fenster rechts für To-Dos, Inbox, Notizen (Quick Notes + Notes), Termine (heute/morgen) und Timer – mit denselben Daten wie die Seitenleiste.

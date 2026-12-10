@@ -1,5 +1,5 @@
 // ===== Better Chrome · Hintergrund =====================================
-importScripts("config.js", "bg-tools.js");
+importScripts("config.js", "bg-tools.js", "bg-screentime.js");
 
 // Klick auf das Erweiterungs-Symbol (oder Alt+Shift+L) öffnet die Seitenleiste.
 chrome.sidePanel

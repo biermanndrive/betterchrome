@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Chrome",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Leseliste, Inbox, Notes, To-Do, Kalender, Übersetzer, Timer, Rechner, Health-Erinnerungen, YouTube-Playlists und eigene Startseite.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -16,7 +16,11 @@
     "alarms",
     "idle",
     "scripting",
-    "search"
+    "search",
+    "system.cpu",
+    "system.memory",
+    "sessions",
+    "history"
   ],
   "host_permissions": [
     "https://api-free.deepl.com/*",
@@ -27,8 +31,8 @@
     "https://alvscrrcazpelazgfvlj.supabase.co/*",
     "https://www.youtube.com/*",
     "https://www.bing.com/*",
-    "https://api.open-meteo.com/*",
-    "https://geocoding-api.open-meteo.com/*"
+    "https://geocoding-api.open-meteo.com/*",
+    "https://api.brightsky.dev/*"
   ],
   "optional_host_permissions": [
     "https://*/*",

@@ -99,22 +99,20 @@ const DEFAULT_SETTINGS = {
     blueOn: true, blueTime: "20:00",
   },
   remindTab: "health",
-  // Eigene Startseite (neuer Tab)
+  // Eigene Startseite (neuer Tab); Dashboard-Widgets liegen in der Tabelle home_widgets
   home: {
     name: "",
-    background: "daily",            // daily (Foto des Tages) | custom (eigenes Bild) | gradient
-    city: null,                      // { name, lat, lon } für das Wetter
-    showQuote: true,
-    apps: [
+    mode: "default",                // default | focus | study | entertainment (vorerst nur Anzeige)
+    background: "daily",            // daily (Foto des Tages) | custom (eigenes Bild in Supabase) | gradient
+    customBg: null,                 // Pfad im Storage-Bucket "wallpapers"
+    city: null,                     // { name, lat, lon } für das Wetter (Bright Sky)
+    shortcuts: [
+      { name: "YouTube", url: "https://www.youtube.com/" },
       { name: "Gmail", url: "https://mail.google.com/" },
       { name: "Google Kalender", url: "https://calendar.google.com/" },
       { name: "Google Drive", url: "https://drive.google.com/" },
-      { name: "YouTube", url: "https://www.youtube.com/" },
-      { name: "WhatsApp", url: "https://web.whatsapp.com/" },
-      { name: "Google Maps", url: "https://maps.google.com/" },
       { name: "Claude", url: "https://claude.ai/" },
     ],
-    favorites: [],
   },
 };
 
