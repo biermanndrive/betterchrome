@@ -1,5 +1,9 @@
 # Changelog
 
+## Inbox-Empfänger (Supabase) – 2026-12-10
+- Fotos aus der Galerie kamen ohne Bild an: Der Dateiname (z. B. „IMG_0593“) wurde als geteilter Text gewertet und das Bild deshalb verworfen. Dateinamen gelten jetzt nicht mehr als Text.
+- Protokoll vermerkt Format und Größe angekommener Bilder (ohne Inhalt).
+
 ## 2.3.1 – 2026-12-10
 - Neues Logo (Symbole 16/32/48/128 px + `logo512.png`), Hintergrund transparent.
 - Projekt liegt jetzt auf GitHub, inklusive Supabase-Migrationen und Edge Function.

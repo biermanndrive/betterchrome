@@ -70,17 +70,22 @@ Deno.serve(async (req) => {
   const source = str(data.source) || "iPhone";
 
   // iOS wandelt geteilten Text (z. B. Apple Notizen) zusätzlich in ein Bild um.
-  // Ein Bild zählt nur, wenn kein Text geteilt wurde – Dateinamen wie IMG_1234.HEIC zählen nicht als Text.
-  const fileName = /^[\w\- .]+\.(jpe?g|png|heic|heif|gif|webp)$/i;
-  if (fileName.test(text)) text = "";
+  // Ein Bild zählt nur, wenn kein Text geteilt wurde. Fotos aus der Galerie liefern als
+  // „Text“ nur ihren Dateinamen (IMG_0593, IMG_0593.HEIC, PXL_2026…) – das ist kein Text.
+  const isFileName = (t: string) =>
+    /^(IMG|DSC|DSCF|PXL|MVIMG|FullSizeRender|Screenshot|Bildschirmfoto|Foto|Photo|image)[\w\-. ]{0,60}$/i.test(t) ||
+    /^[\w\- .]{1,80}\.(jpe?g|png|heic|heif|gif|webp|dng|tiff?)$/i.test(t);
+  if (isFileName(text)) text = "";
   const textShared = !!text || !!url || rawText === token;
 
   let file_path: string | null = null;
   const image = str(data.image);
+  if (image && image.length > 64 && textShared) console.log("Bild ignoriert: Text oder Link geteilt");
   if (image && image.length > 64 && !textShared) {
     try {
       const bytes = base64ToBytes(image);
       const type = imageType(bytes);
+      console.log(`Bild: ${type?.ext ?? "unbekannt"}, ${Math.round(bytes.length / 1024)} KB`);
       if (type && bytes.length < 15 * 1024 * 1024) {
         file_path = `${tok.user_id}/${crypto.randomUUID()}.${type.ext}`;
         const { error } = await admin.storage.from("inbox").upload(file_path, bytes, { contentType: type.mime });
