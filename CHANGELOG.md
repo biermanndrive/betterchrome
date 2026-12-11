@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 – 2026-12-11
+- Widget „Claude-Limits“: aktuelle Sitzung (5 Std.) und Wochenlimits mit Rücksetzzeit, wie auf claude.ai unter Einstellungen → Nutzung. Abruf mit deiner claude.ai-Anmeldung über eine inoffizielle Schnittstelle; klappt der direkte Abruf nicht, über einen offenen claude.ai-Tab. Neues Host-Recht `https://claude.ai/*`.
+- Link-Vorlagen (21 Seiten, u. a. Claude, ChatGPT, YouTube, Twitch, GitHub, Google-Dienste, Notion, FOM, chrome://extensions): 5 davon als Topfavoriten unter der Suche, alle anderen in Quicklink-Feldern im Dashboard – zusammen mit eigenen Links. Neues Modul `home-links.js`.
+- Liquid-Glass-Symbole für alle Links: Glas-Kachel mit weißem Zeichen, zur Laufzeit aus dem Favicon der Seite gewonnen (keine nachgezeichneten Logos), dazu „Glas getönt“ und „Farbig“. Seiten ohne Favicon bekommen den Anfangsbuchstaben.
+- Szenen (wie Fokus am iPhone): umbenennen, hinzufügen, entfernen, sortieren (Stift neben den Tabs oder Doppelklick). Je Szene eigener Hintergrund und eigenes Dashboard (startet als Kopie von Default) – oder wie Default.
+- chrome://-Links öffnen über die Tabs-Schnittstelle.
+- Fehler behoben: Die Startseite ersetzte nach jedem eigenen Speichern ihr Einstellungsobjekt; Änderungen in gerade offenen Dialogen konnten dadurch verloren gehen.
+
 ## 2.7.1 – 2026-12-11
 - Fehler behoben: Beim Öffnen wurde das Dashboard zweimal aufgebaut (erst aus dem Zwischenspeicher, dann aus Supabase), und vom ersten Aufbau blieben unsichtbare Kopien der Widgets stehen. Folge: Widgets ließen sich scheinbar nicht löschen (gelöscht wurde nur die obere Kopie) und neue Widgets überlappten diese Kopien.
 - Entfernen räumt jetzt alle Elemente eines Widgets weg.

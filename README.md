@@ -7,7 +7,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 - **Leselisten & Notes**: eigene Listen (umbenennen, anlegen, löschen), Unterordner, Stichworte, Listen- und Kartenansicht, Suche über Listen und Notes.
 - **YouTube-Modus**: echte YouTube-Playlists (Data API), aktuelles Video, Wiedergabeliste des Tabs, Liste „YouTube-Kanäle“, Ziehen zwischen Leselisten und Playlists.
 - **Werkzeuge unten**: Kalender (Google über iCal), Übersetzer (Chrome/DeepL), Shortcuts, To-Do, Timer (Pomodoro, Fokus, Timer), Taschenrechner (Strg+Umschalt+1), Erinnerungen mit Health (Wasser, Bewegung, Blaulicht).
-- **Startseite** (neuer Tab): ruhige Ansicht (Uhr, Begrüßung, Datum, Suche, 5 Shortcuts, Modus-Tabs) und darunter ein frei anpassbares Glas-Dashboard im Raster (Begrüßung, Uhrzeit, Wetter, Kalender, To-Dos, Weltuhr, Quicklinks, Suche, Notiz, Bildschirmzeit – jede Art beliebig oft); Pop-up für Sitzung und Bildschirmzeit.
+- **Startseite** (neuer Tab): ruhige Ansicht (Uhr, Begrüßung, Datum, Suche, 5 Topfavoriten mit Glas-Symbolen, Szenen-Tabs mit eigenem Hintergrund und Dashboard) und darunter ein frei anpassbares Glas-Dashboard im Raster (Begrüßung, Uhrzeit, Wetter, Kalender, To-Dos, Weltuhr, Quicklinks, Suche, Notiz, Bildschirmzeit, Claude-Limits – jede Art beliebig oft); Pop-up für Sitzung und Bildschirmzeit.
 - **Mitteilungen** als Windows-Mitteilung oder Chrome-Hinweis, auch bei geschlossener Seitenleiste.
 
 ## Aufbau
@@ -20,6 +20,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 | `tools.js`, `timer.js`, `health.js`, `youtube.js` | Kalender/Übersetzer/Shortcuts, Timer, Health, YouTube-Modus |
 | `yt-queue.js` | Inhaltsskript auf youtube.com (liest die Wiedergabeliste) |
 | `newtab.html/.css/.js` | Startseite (neuer Tab): Ansichten, Hintergrund, Einstellungen |
+| `home-links.js` | Link-Vorlagen, Topfavoriten und Liquid-Glass-Symbole (aus Favicons) |
 | `home-widgets.js`, `home-cal.js`, `home-session.js` | Dashboard-Widgets mit Datenschicht `HomeData`, Termine, Sitzungs-/Bildschirmzeit-Pop-up |
 | `bg-screentime.js` | Bildschirmzeit-Messung im Hintergrund |
 | `calc.html/.js`, `notify.html/.js` | Taschenrechner- und Hinweis-Fenster |

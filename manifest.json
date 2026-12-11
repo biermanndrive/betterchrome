@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Chrome",
-  "version": "2.7.1",
+  "version": "2.8.0",
   "description": "Leseliste, Inbox, Notes, To-Do, Kalender, Übersetzer, Timer, Rechner, Health-Erinnerungen, YouTube-Playlists und eigene Startseite.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -29,6 +29,7 @@
     "https://www.googleapis.com/*",
     "https://oauth2.googleapis.com/*",
     "https://alvscrrcazpelazgfvlj.supabase.co/*",
+    "https://claude.ai/*",
     "https://www.youtube.com/*",
     "https://www.bing.com/*",
     "https://geocoding-api.open-meteo.com/*",

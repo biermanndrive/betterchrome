@@ -59,6 +59,28 @@ const HomeData = {
       return data;
     },
   },
+  // Claude-Limits: dieselben Zahlen wie auf claude.ai unter Einstellungen → Nutzung.
+  // Inoffizielle Schnittstelle von claude.ai, abgerufen mit deiner Anmeldung im Browser.
+  claude: {
+    async usage(force = false) {
+      const { claudeUsage } = await chrome.storage.local.get("claudeUsage");
+      if (!force && claudeUsage?.data && Date.now() - claudeUsage.at < 3 * 60000) return claudeUsage;
+      let orgId = claudeUsage?.orgId || null;
+      let data;
+      try {
+        if (!orgId) orgId = pickClaudeOrg(await claudeJson("https://claude.ai/api/organizations"));
+        data = await claudeJson(`https://claude.ai/api/organizations/${orgId}/usage`);
+      } catch (e) {
+        // Direkter Abruf abgelehnt → über einen offenen claude.ai-Tab versuchen
+        const viaTab = await claudeUsageViaTab(orgId).catch(() => null);
+        if (!viaTab) throw e;
+        ({ orgId, data } = viaTab);
+      }
+      const out = { at: Date.now(), orgId, data };
+      chrome.storage.local.set({ claudeUsage: out }).catch(() => {});
+      return out;
+    },
+  },
   widgets: {
     async list(mode) {
       const r = await sb.from("home_widgets").select("*").eq("mode", mode).order("y").order("x");
@@ -76,8 +98,72 @@ const HomeData = {
       const r = await sb.from("home_widgets").delete().eq("id", id);
       if (r.error) throw r.error;
     },
+    async removeMode(mode) {
+      const r = await sb.from("home_widgets").delete().eq("mode", mode);
+      if (r.error) throw r.error;
+    },
   },
 };
+
+async function claudeJson(url) {
+  const r = await fetch(url, { credentials: "include", headers: { accept: "application/json" } });
+  if (!r.ok) { const e = new Error(`claude.ai ${r.status}`); e.status = r.status; throw e; }
+  return r.json();
+}
+// Organisation mit Chat-Abo bevorzugen (Pro/Max), sonst die erste mit Chat
+function pickClaudeOrg(orgs) {
+  const list = Array.isArray(orgs) ? orgs : [];
+  const caps = (o) => (o.capabilities || []).map(String);
+  const org = list.find((o) => caps(o).some((c) => /claude_(max|pro)/.test(c))) || list.find((o) => caps(o).includes("chat")) || list[0];
+  if (!org?.uuid) { const e = new Error("keine Organisation"); e.status = 401; throw e; }
+  return org.uuid;
+}
+// Abruf innerhalb eines offenen claude.ai-Tabs (gleiche Herkunft, deine Anmeldung)
+async function claudeUsageViaTab(orgId) {
+  const tabs = await chrome.tabs.query({ url: "https://claude.ai/*" });
+  if (!tabs.length) return null;
+  const [res] = await chrome.scripting.executeScript({
+    target: { tabId: tabs[0].id },
+    args: [orgId],
+    func: async (known) => {
+      const j = async (u) => { const r = await fetch(u, { credentials: "include" }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+      let id = known;
+      if (!id) {
+        const orgs = await j("/api/organizations");
+        const caps = (o) => (o.capabilities || []).map(String);
+        const org = orgs.find((o) => caps(o).some((c) => /claude_(max|pro)/.test(c))) || orgs.find((o) => caps(o).includes("chat")) || orgs[0];
+        id = org && org.uuid;
+      }
+      if (!id) return null;
+      return { orgId: id, data: await j(`/api/organizations/${id}/usage`) };
+    },
+  });
+  return res?.result || null;
+}
+// Antwort in Zeilen umwandeln: { label, pct, resets, weekly }
+function parseClaudeUsage(d) {
+  const rows = [];
+  if (!d || typeof d !== "object") return rows;
+  const labels = { five_hour: "Aktuelle Sitzung", seven_day: "Woche · alle Modelle", seven_day_opus: "Woche · Opus", seven_day_sonnet: "Woche · Sonnet", seven_day_cowork: "Woche · Cowork", seven_day_oauth_apps: "Woche · Apps" };
+  const add = (key, o) => {
+    if (!o || typeof o !== "object" || o.utilization == null) return;
+    const label = labels[key] || `Woche · ${key.replace(/^seven_day_/, "").replace(/_/g, " ")}`;
+    rows.push({ key, label, pct: Number(o.utilization), resets: o.resets_at || null, weekly: key !== "five_hour" });
+  };
+  add("five_hour", d.five_hour);
+  add("seven_day", d.seven_day);
+  for (const k of Object.keys(d)) if (/^seven_day_/.test(k)) add(k, d[k]);
+  // Neueres Format: Liste "limits"
+  if (!rows.length && Array.isArray(d.limits)) {
+    for (const it of d.limits) {
+      const pct = it.utilization ?? it.percent_used ?? it.percentage ?? it.percent;
+      if (pct == null) continue;
+      const label = it.label || it.title || it.display_name || it.name || it.type || "Limit";
+      rows.push({ key: String(it.id || label), label, pct: Number(pct), resets: it.resets_at || it.reset_at || it.resetsAt || null, weekly: !/5|five|session|sitzung/i.test(`${it.window || ""} ${it.type || ""} ${label}`) });
+    }
+  }
+  return rows.filter((r) => Number.isFinite(r.pct));
+}
 
 // ================= Wetter-Symbole =================
 const WX_PATHS = {
@@ -142,6 +228,7 @@ const WIDGET_TYPES = {
   search: { name: "Suche", desc: "Websuche im Dashboard", w: 6, h: 1, minW: 3, minH: 1, maxH: 1, plain: true, render: renderSearchWidget },
   note: { name: "Notiz", desc: "Freies Textfeld, speichert von selbst", w: 3, h: 3, minW: 2, minH: 2, render: renderNoteWidget, configure: configureTitle },
   screentime: { name: "Bildschirmzeit", desc: "Meistbesuchte Websites heute", w: 3, h: 4, minW: 2, minH: 2, render: renderScreentimeWidget },
+  claude: { name: "Claude-Limits", desc: "Aktuelle Sitzung und Wochenlimits deines Claude-Abos", w: 4, h: 4, minW: 2, minH: 2, render: renderClaudeWidget },
 };
 const WIDGET_ICONS = {
   greeting: '<path d="M4 7h16M4 12h11M4 17h7"/>',
@@ -154,6 +241,7 @@ const WIDGET_ICONS = {
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/>',
   note: '<path d="M6 4h9l4 4v12H6z"/><path d="M15 4v4h4M9 12h6M9 16h4"/>',
   screentime: '<rect x="3.5" y="5" width="17" height="11.5" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
+  claude: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="M12 16.5l3.5-4.5"/><path d="M4.5 19.5h15"/>',
 };
 function widgetIcon(type, size = 22) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -163,15 +251,19 @@ function widgetIcon(type, size = 22) {
   s.innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIDGET_ICONS[type] || ""}</g>`;
   return s;
 }
-const DEFAULT_WIDGETS = [
-  { type: "greeting", x: 0, y: 0, w: 8, h: 2 },
-  { type: "weather", x: 0, y: 2, w: 3, h: 4 },
-  { type: "calendar", x: 3, y: 2, w: 4, h: 6 },
-  { type: "todos", x: 7, y: 2, w: 3, h: 6 },
-  { type: "worldclock", x: 10, y: 2, w: 2, h: 4, config: { clocks: [{ zone: "America/New_York", label: "New York" }, { zone: "Asia/Tokyo", label: "Tokio" }] } },
-  { type: "quicklinks", x: 0, y: 6, w: 3, h: 2, config: { title: "Quicklinks", links: [{ url: "https://github.com/" }, { url: "https://www.instagram.com/" }, { url: "https://www.linkedin.com/" }] } },
-  { type: "quicklinks", x: 10, y: 6, w: 2, h: 2, config: { title: "Uni", links: [] } },
-];
+function defaultWidgets() {
+  const top = new Set((H().shortcuts || []).map((l) => linkKey(l.url)));
+  const rest = LINK_PRESETS.filter((p) => !top.has(linkKey(p.url))).map((p) => ({ url: p.url }));
+  return [
+    { type: "greeting", x: 0, y: 0, w: 8, h: 2 },
+    { type: "claude", x: 8, y: 0, w: 4, h: 4 },
+    { type: "weather", x: 0, y: 2, w: 3, h: 4 },
+    { type: "calendar", x: 3, y: 2, w: 3, h: 5 },
+    { type: "todos", x: 6, y: 2, w: 2, h: 5 },
+    { type: "worldclock", x: 8, y: 4, w: 4, h: 3, config: { clocks: [{ zone: "America/New_York", label: "New York" }, { zone: "Asia/Tokyo", label: "Tokio" }] } },
+    { type: "quicklinks", x: 0, y: 7, w: 12, h: 2, config: { title: "Favoriten", links: rest } },
+  ];
+}
 const DASH_LAYOUT = 2;      // Version der Dashboard-Anordnung (settings.home.dashV)
 
 // ================= Raster =================
@@ -180,7 +272,9 @@ const DASH_LAYOUT = 2;      // Version der Dashboard-Anordnung (settings.home.da
 let grid = null;
 let widgets = [];           // [{ id, type, x, y, w, h, config }]
 let editing = false;
-const WIDGET_MODE = "default";   // vorerst ein Dashboard für alle Modi
+let dashMode = "default";        // home_widgets.mode des angezeigten Dashboards (je Szene, siehe sceneDashMode)
+let widgetsByMode = null;       // Zwischenspeicher aller Dashboards { mode: [widgets] }
+let loadSeq = 0;
 const GRID_COLS = 12, GRID_MARGIN = 7;
 
 function initGrid() {
@@ -246,22 +340,35 @@ function queueSave(id, fields) {
   pendingSaves.set(id, { ...(pendingSaves.get(id) || {}), ...fields });
   flushSaves();
 }
-const cacheWidgets = () => chrome.storage.local.set({ homeWidgetsCache: widgets }).catch(() => {});
+function cacheWidgets() {
+  if (!widgetsByMode) return;
+  widgetsByMode[dashMode] = widgets;
+  chrome.storage.local.set({ homeWidgetsByMode: widgetsByMode }).catch(() => {});
+}
 
 async function loadWidgets() {
-  const { homeWidgetsCache } = await chrome.storage.local.get("homeWidgetsCache");
-  if (homeWidgetsCache?.length && !widgets.length) { widgets = homeWidgetsCache; buildGrid(); }
+  const seq = ++loadSeq;
+  dashMode = sceneDashMode();
+  if (!widgetsByMode) {
+    const { homeWidgetsByMode, homeWidgetsCache } = await chrome.storage.local.get(["homeWidgetsByMode", "homeWidgetsCache"]);
+    widgetsByMode = homeWidgetsByMode || (homeWidgetsCache?.length ? { default: homeWidgetsCache } : {});
+  }
+  widgets = (widgetsByMode[dashMode] || []).map((w) => ({ ...w }));
+  buildGrid();
+  updateDashScene();
   await homeBoot;   // Anmeldung und Einstellungen sind dann geladen
-  if (!currentUser) return;
+  if (!currentUser || seq !== loadSeq) return;
+  const mode = dashMode;
   try {
-    let rows = await HomeData.widgets.list(WIDGET_MODE);
-    if (!rows.length && (H().dashV || 1) < DASH_LAYOUT) {
+    let rows = await HomeData.widgets.list(mode);
+    if (mode === "default" && !rows.length && (H().dashV || 1) < DASH_LAYOUT) {
       // Allererster Start: Standard-Anordnung anlegen. Später bleibt ein leeres Dashboard leer.
-      rows = await HomeData.widgets.insert(DEFAULT_WIDGETS.map((w) => ({ ...w, mode: WIDGET_MODE, config: w.config || {} })));
+      rows = await HomeData.widgets.insert(defaultWidgets().map((w) => ({ ...w, mode, config: w.config || {} })));
       setDashLayout();
-    } else if (rows.length && (H().dashV || 1) < DASH_LAYOUT) {
+    } else if (mode === "default" && rows.length && (H().dashV || 1) < DASH_LAYOUT) {
       rows = await upgradeLayout(rows);
     }
+    if (seq !== loadSeq) return;   // inzwischen Szene gewechselt
     widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
     cacheWidgets();
     buildGrid();
@@ -276,7 +383,7 @@ async function upgradeLayout(rows) {
     const t = WIDGET_TYPES.greeting;
     await Promise.all(rows.map((r) => HomeData.widgets.update(r.id, { y: r.y + t.h })));
     rows.forEach((r) => { r.y += t.h; });
-    const [g] = await HomeData.widgets.insert([{ type: "greeting", mode: WIDGET_MODE, x: 0, y: 0, w: t.w, h: t.h, config: {} }]);
+    const [g] = await HomeData.widgets.insert([{ type: "greeting", mode: "default", x: 0, y: 0, w: t.w, h: t.h, config: {} }]);
     rows.unshift(g);
   }
   setDashLayout();
@@ -295,17 +402,35 @@ function buildGrid() {
   updateDashEmpty();
 }
 
-// Leeres Dashboard: Hinweis mit „+ Widget“ und „Standard-Anordnung“
+// Leeres Dashboard: Hinweis mit „+ Widget“, „Vom Default übernehmen“ (Szenen) und „Standard-Anordnung“
 function updateDashEmpty() {
   $("#dash-empty").hidden = !(currentUser && widgets.length === 0);
+  $("#dash-empty-copy").hidden = dashMode === "default";
 }
 async function restoreDefaultWidgets() {
   try {
-    const rows = await HomeData.widgets.insert(DEFAULT_WIDGETS.map((w) => ({ ...w, mode: WIDGET_MODE, config: w.config || {} })));
+    const mode = dashMode;
+    const rows = await HomeData.widgets.insert(defaultWidgets().map((w) => ({ ...w, mode, config: w.config || {} })));
+    if (mode !== dashMode) return;
     widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
     cacheWidgets();
     buildGrid();
   } catch { /* gemeldet */ }
+}
+// Widgets einer Szene als Kopie in eine andere übernehmen
+async function copyDashboard(fromMode, toMode) {
+  const rows = await HomeData.widgets.list(fromMode);
+  if (!rows.length) return [];
+  return HomeData.widgets.insert(rows.map(({ type, x, y, w, h, config }) => ({ type, x, y, w, h, config: config || {}, mode: toMode })));
+}
+async function copyDefaultIntoCurrent() {
+  try {
+    const rows = await copyDashboard("default", dashMode);
+    if (!rows.length) return toast("Das Default-Dashboard ist leer");
+    widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
+    cacheWidgets();
+    buildGrid();
+  } catch { toast("Übernehmen fehlgeschlagen", { error: true }); }
 }
 
 // Aufbau eines Widgets: Inhalt (.w-main, wird neu gezeichnet) und Bearbeiten-Ebene (.w-edit, bleibt bestehen)
@@ -432,7 +557,7 @@ async function addWidget(type) {
   const w0 = Math.min(t.w, grid.getColumn());
   const spot = freeSpot(w0, t.h);
   try {
-    const [row] = await HomeData.widgets.insert([{ type, mode: WIDGET_MODE, x: spot.x, y: spot.y, w: w0, h: t.h, config }]);
+    const [row] = await HomeData.widgets.insert([{ type, mode: dashMode, x: spot.x, y: spot.y, w: w0, h: t.h, config }]);
     const w = { id: row.id, type, x: spot.x, y: spot.y, w: w0, h: t.h, config };
     widgets.push(w);
     const item = addToGrid(w);
@@ -464,7 +589,7 @@ async function removeWidget(w) {
   toast(`„${widgetTitle(w)}“ entfernt`, {
     undo: async () => {
       const spot = grid.isAreaEmpty(w.x, w.y, w.w, w.h) ? { x: w.x, y: w.y } : freeSpot(w.w, w.h);
-      const [row] = await HomeData.widgets.insert([{ type: w.type, mode: WIDGET_MODE, x: spot.x, y: spot.y, w: w.w, h: w.h, config: w.config }]);
+      const [row] = await HomeData.widgets.insert([{ type: w.type, mode: dashMode, x: spot.x, y: spot.y, w: w.w, h: w.h, config: w.config }]);
       const back = { ...w, ...spot, id: row.id };
       widgets.push(back);
       addToGrid(back);
@@ -670,78 +795,76 @@ function quickFavicon(url) {
 function renderQuicklinksWidget(w, body) {
   const links = w.config.links || [];
   const box = el("div", "ql-grid");
-  for (const l of links) {
-    const a = el("a", "ql");
-    a.href = l.url;
-    a.title = l.name || hostOf(l.url);
-    const img = el("img");
-    img.src = quickFavicon(l.url);
-    img.alt = "";
-    a.append(img);
-    box.append(a);
-  }
-  // „+“ zum schnellen Hinzufügen
+  for (const l of links) box.append(linkTile(l, { cls: "ql" }));
+  // „+“ zum schnellen Hinzufügen: öffnet die Auswahl mit Vorlagen und eigenem Link
   const add = el("button", "ql ql-add", "+");
-  add.title = "Link hinzufügen";
-  add.addEventListener("click", () => {
-    const form = el("form", "ql-form row");
-    const input = el("input", "field");
-    input.placeholder = "Adresse, z. B. youtube.com";
-    form.append(input);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const url = normalizeLink(input.value);
-      if (!url) return;
-      (w.config.links = w.config.links || []).push({ url });
-      saveConfig(w); renderWidget(w);
-    });
-    input.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
-    body.replaceChildren(form);
-    input.focus();
-  });
+  add.title = "Links auswählen oder hinzufügen";
+  add.addEventListener("click", () => openConfig(w));
   box.append(add);
   body.append(box);
 }
 function normalizeLink(raw) {
   let url = (raw || "").trim();
   if (!url) return null;
+  if (/^chrome:\/\//i.test(url)) return url;
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
   if (!isWebUrl(url)) { toast("Bitte eine Webadresse eingeben", { error: true }); return null; }
   return url;
 }
-// Einstellungen: Titel, Links entfernen/sortieren, neue Links
+// Einstellungen: Titel, Vorlagen an/aus, eigene Links entfernen und hinzufügen
 function configureQuicklinks(w, box) {
   const body = box.querySelector(".w-body");
   const form = el("form", "w-config");
   const title = el("input", "field");
   title.placeholder = "Titel des Felds";
   title.value = w.config.title || "";
-  const links = [...(w.config.links || [])];
-  const list = el("ul", "ql-edit");
-  const drawList = () => {
-    list.replaceChildren(...links.map((l, i) => {
+  let links = [...(w.config.links || [])];
+  const top = new Set((H().shortcuts || []).map((l) => linkKey(l.url)));
+  const pickerBox = el("div");
+  const own = el("ul", "ql-edit");
+  const draw = () => {
+    const selected = new Set(links.map((l) => linkKey(l.url)));
+    pickerBox.replaceChildren(presetPicker(selected, (p, on) => {
+      if (on) links.push({ url: p.url });
+      else links = links.filter((l) => linkKey(l.url) !== linkKey(p.url));
+      draw();
+    }, { marks: (p) => (top.has(linkKey(p.url)) ? "★" : "") }));
+    const custom = links.filter((l) => !presetFor(l.url));
+    own.replaceChildren(...custom.map((l) => {
       const li = el("li");
       const img = el("img"); img.src = quickFavicon(l.url); img.alt = "";
       const x = el("button", "ql-del", "×");
       x.type = "button";
       x.title = "Link entfernen";
-      x.addEventListener("click", () => { links.splice(i, 1); drawList(); });
-      li.append(img, el("span", "ql-host", hostOf(l.url)), x);
+      x.addEventListener("click", () => { links = links.filter((o) => o !== l); draw(); });
+      li.append(img, el("span", "ql-host", linkName(l)), x);
       return li;
     }));
+    if (!custom.length) own.append(el("li", "muted empty", "Noch keine eigenen Links."));
   };
-  drawList();
+  draw();
   const addRow = el("div", "row");
   const input = el("input", "field");
-  input.placeholder = "Link hinzufügen, z. B. youtube.com";
+  input.placeholder = "Eigener Link, z. B. kicker.de";
   const addBtn = el("button", "pill", "+");
   addBtn.type = "button";
-  const addLink = () => { const url = normalizeLink(input.value); if (!url) return; links.push({ url }); input.value = ""; drawList(); input.focus(); };
+  const addLink = () => { const url = normalizeLink(input.value); if (!url) return; links.push({ url }); input.value = ""; draw(); input.focus(); };
   addBtn.addEventListener("click", addLink);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (input.value.trim()) addLink(); else form.requestSubmit(); } });
   addRow.append(input, addBtn);
+  const restBtn = el("button", "pill small-pill", "Alle Vorlagen außer Topfavoriten");
+  restBtn.type = "button";
+  restBtn.addEventListener("click", () => {
+    const have = new Set(links.map((l) => linkKey(l.url)));
+    for (const p of LINK_PRESETS) if (!top.has(linkKey(p.url)) && !have.has(linkKey(p.url))) links.push({ url: p.url });
+    draw();
+  });
   const save = el("button", "pill", "Fertig");
-  form.append(el("label", "w-config-label", "Titel"), title, list, addRow, save);
+  form.append(
+    el("label", "w-config-label", "Titel"), title,
+    el("label", "w-config-label", "Vorlagen antippen zum Hinzufügen oder Entfernen (★ = Topfavorit auf der Startseite)"), pickerBox, restBtn,
+    el("label", "w-config-label", "Eigene Links"), own, addRow, save,
+  );
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (input.value.trim()) { const url = normalizeLink(input.value); if (url) links.push({ url }); }
@@ -753,6 +876,68 @@ function configureQuicklinks(w, box) {
   form.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
   body.replaceChildren(form);
   title.focus();
+}
+
+// ================= Claude-Limits =================
+function fmtResetIn(iso, weekly) {
+  if (!iso) return "";
+  const t = new Date(iso);
+  const ms = t - Date.now();
+  if (!Number.isFinite(ms)) return "";
+  if (ms <= 0) return "wird gerade zurückgesetzt";
+  if (weekly && ms > 24 * 3600000) {
+    return `zurückgesetzt ${t.toLocaleDateString("de-DE", { weekday: "short" })}, ${t.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  const m = Math.round(ms / 60000);
+  return `zurückgesetzt in ${m >= 60 ? `${Math.floor(m / 60)} Std. ${String(m % 60).padStart(2, "0")} Min.` : `${m} Min.`}`;
+}
+async function renderClaudeWidget(w, body, force = false) {
+  body.classList.add("cl-w");
+  if (!body.children.length) body.append(el("p", "muted", "Lade Limits …"));
+  try {
+    const u = await HomeData.claude.usage(force);
+    const rows = parseClaudeUsage(u.data);
+    const list = el("div", "cl-list");
+    for (const r of rows) {
+      const pct = Math.max(0, Math.min(100, Math.round(r.pct)));
+      const row = el("div", "cl-row");
+      const top = el("div", "cl-top");
+      top.append(el("span", "cl-label", r.label), el("span", "cl-pct", `${pct} %`));
+      const bar = el("div", "cl-bar");
+      const fill = el("i", pct >= 90 ? "hot" : pct >= 70 ? "warm" : "");
+      fill.style.width = `${pct}%`;
+      bar.append(fill);
+      row.append(top, bar, el("div", "cl-reset muted", fmtResetIn(r.resets, r.weekly)));
+      list.append(row);
+    }
+    if (!rows.length) list.append(el("p", "muted", "Claude liefert für dieses Konto keine Limits (gibt es nur bei Pro- und Max-Abos)."));
+    const foot = el("div", "cl-foot muted");
+    const when = el("span", null, `Stand ${new Date(u.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`);
+    const again = el("button", "cl-btn", "Aktualisieren");
+    again.type = "button";
+    again.addEventListener("click", () => renderClaudeWidget(w, body, true));
+    const open = el("a", "cl-btn", "Auf claude.ai");
+    open.href = "https://claude.ai/settings/usage";
+    open.target = "_blank";
+    foot.append(when, again, open);
+    body.replaceChildren(list, foot);
+  } catch (e) {
+    console.warn("Claude-Limits", e);
+    const open = el("a", "pill", "claude.ai öffnen");
+    open.href = "https://claude.ai/";
+    open.target = "_blank";
+    const again = el("button", "pill", "Nochmal");
+    again.type = "button";
+    again.addEventListener("click", () => renderClaudeWidget(w, body, true));
+    const row = el("div", "row");
+    row.append(open, again);
+    body.replaceChildren(
+      el("p", "muted", e?.status === 401 || e?.status === 403
+        ? "Nicht abrufbar: Melde dich bei claude.ai an. Klappt es danach noch nicht, lass einen claude.ai-Tab offen – dann liest das Widget die Limits darüber."
+        : "Limits konnten nicht geladen werden."),
+      row,
+    );
+  }
 }
 
 // ================= Begrüßung =================

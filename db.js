@@ -102,7 +102,17 @@ const DEFAULT_SETTINGS = {
   // Eigene Startseite (neuer Tab); Dashboard-Widgets liegen in der Tabelle home_widgets
   home: {
     name: "",
-    mode: "default",                // default | focus | study | entertainment (vorerst nur Anzeige)
+    mode: "default",                // aktive Szene (id aus scenes)
+    // Szenen (wie Fokus am iPhone): eigener Hintergrund (bg) und eigenes Dashboard (dash) möglich.
+    // bg: null = wie Default, sonst { background, gallery, bgRotate, customBg }
+    // dash: "default" = Dashboard von Default, "own" = eigene Widgets (home_widgets.mode = id)
+    scenes: [
+      { id: "default", name: "Default" },
+      { id: "focus", name: "Focus", bg: null, dash: "default" },
+      { id: "study", name: "Study", bg: null, dash: "default" },
+      { id: "entertainment", name: "Entertainment", bg: null, dash: "default" },
+    ],
+    iconStyle: "glass",             // glass | tint | color (Symbole der Links)
     background: "gallery",          // gallery (mitgelieferte Bilder) | daily (Foto des Tages) | custom (eigenes Bild in Supabase) | gradient
     gallery: "bergtal",             // gewähltes Bild aus wallpapers/ (siehe WALLPAPERS in newtab.js)
     bgRotate: "off",                // off | day (täglich wechseln) | tab (bei jedem neuen Tab)
@@ -181,7 +191,13 @@ const pushSettings = debounce(async () => {
   if (res.error) console.error("Einstellungen speichern", res.error);
 }, 800);
 
+// Eigene Schreibvorgänge merken, damit Seiten ihr eigenes onChanged-Echo erkennen
+// (sonst würde das Einstellungsobjekt mitten in der Bearbeitung ersetzt)
+const ownSettingsWrites = new Set();
 function saveSettings() {
+  const json = JSON.stringify(settings);
+  ownSettingsWrites.add(json);
+  setTimeout(() => ownSettingsWrites.delete(json), 10000);
   chrome.storage.local.set({ settingsCache: settings });
   pushSettings();
 }
