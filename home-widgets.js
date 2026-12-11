@@ -255,10 +255,11 @@ async function loadWidgets() {
   if (!currentUser) return;
   try {
     let rows = await HomeData.widgets.list(WIDGET_MODE);
-    if (!rows.length) {
+    if (!rows.length && (H().dashV || 1) < DASH_LAYOUT) {
+      // Allererster Start: Standard-Anordnung anlegen. Später bleibt ein leeres Dashboard leer.
       rows = await HomeData.widgets.insert(DEFAULT_WIDGETS.map((w) => ({ ...w, mode: WIDGET_MODE, config: w.config || {} })));
       setDashLayout();
-    } else if ((H().dashV || 1) < DASH_LAYOUT) {
+    } else if (rows.length && (H().dashV || 1) < DASH_LAYOUT) {
       rows = await upgradeLayout(rows);
     }
     widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
@@ -283,11 +284,28 @@ async function upgradeLayout(rows) {
 }
 
 function buildGrid() {
-  grid.batchUpdate();
+  // Wichtig: removeAll nicht innerhalb von batchUpdate aufrufen – dort lässt gridstack die alten
+  // Elemente im DOM stehen (unsichtbare Kopien, die sich nicht löschen lassen und überlappen).
   grid.removeAll(true);
+  grid.el.querySelectorAll(":scope > .grid-stack-item").forEach((e) => e.remove());
+  grid.batchUpdate();
   for (const w of widgets) addToGrid(w);
   grid.batchUpdate(false);
   updateGridCells();
+  updateDashEmpty();
+}
+
+// Leeres Dashboard: Hinweis mit „+ Widget“ und „Standard-Anordnung“
+function updateDashEmpty() {
+  $("#dash-empty").hidden = !(currentUser && widgets.length === 0);
+}
+async function restoreDefaultWidgets() {
+  try {
+    const rows = await HomeData.widgets.insert(DEFAULT_WIDGETS.map((w) => ({ ...w, mode: WIDGET_MODE, config: w.config || {} })));
+    widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
+    cacheWidgets();
+    buildGrid();
+  } catch { /* gemeldet */ }
 }
 
 // Aufbau eines Widgets: Inhalt (.w-main, wird neu gezeichnet) und Bearbeiten-Ebene (.w-edit, bleibt bestehen)
@@ -295,6 +313,7 @@ function addToGrid(w) {
   const t = WIDGET_TYPES[w.type];
   if (!t) return null;
   const item = el("div", "grid-stack-item");
+  item.dataset.wid = w.id;
   const content = el("div", "grid-stack-item-content widget" + (t.plain ? " plain" : " glass"));
   content.dataset.type = w.type;
   const main = el("div", "w-main");
@@ -319,7 +338,7 @@ function addToGrid(w) {
 }
 
 function widgetEl(id) {
-  return grid.getGridItems().find((it) => it.gridstackNode?.id === id)?.querySelector(".widget");
+  return [...grid.el.querySelectorAll(":scope > .grid-stack-item")].find((it) => it.dataset.wid === String(id))?.querySelector(".widget");
 }
 
 function renderWidget(w) {
@@ -417,6 +436,7 @@ async function addWidget(type) {
     const w = { id: row.id, type, x: spot.x, y: spot.y, w: w0, h: t.h, config };
     widgets.push(w);
     const item = addToGrid(w);
+    updateDashEmpty();
     const n = item?.gridstackNode;
     if (n && (n.x !== w.x || n.y !== w.y)) { Object.assign(w, { x: n.x, y: n.y }); queueSave(w.id, { x: n.x, y: n.y }); }
     cacheWidgets();
@@ -431,11 +451,15 @@ async function addWidget(type) {
 }
 
 async function removeWidget(w) {
-  const item = widgetEl(w.id)?.closest(".grid-stack-item");
-  if (item) grid.removeWidget(item);
+  // Alle Elemente dieses Widgets entfernen (auch eventuell verwaiste Kopien)
+  grid.el.querySelectorAll(":scope > .grid-stack-item").forEach((it) => {
+    if (it.dataset.wid !== String(w.id)) return;
+    if (it.gridstackNode) grid.removeWidget(it); else it.remove();
+  });
   widgets = widgets.filter((x) => x.id !== w.id);
   cacheWidgets();
   updateGridCells();
+  updateDashEmpty();
   try { await HomeData.widgets.remove(w.id); } catch { return toast("Entfernen fehlgeschlagen", { error: true }); }
   toast(`„${widgetTitle(w)}“ entfernt`, {
     undo: async () => {
@@ -446,6 +470,7 @@ async function removeWidget(w) {
       addToGrid(back);
       cacheWidgets();
       updateGridCells();
+      updateDashEmpty();
     },
   });
 }

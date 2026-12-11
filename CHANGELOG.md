@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.1 – 2026-12-11
+- Fehler behoben: Beim Öffnen wurde das Dashboard zweimal aufgebaut (erst aus dem Zwischenspeicher, dann aus Supabase), und vom ersten Aufbau blieben unsichtbare Kopien der Widgets stehen. Folge: Widgets ließen sich scheinbar nicht löschen (gelöscht wurde nur die obere Kopie) und neue Widgets überlappten diese Kopien.
+- Entfernen räumt jetzt alle Elemente eines Widgets weg.
+- Leeres Dashboard bleibt leer (die Standard-Anordnung kommt nur beim allerersten Start); stattdessen Hinweis mit „+ Widget hinzufügen“ und „Standard-Anordnung laden“.
+- Tab-Symbol: Chrome zeigte das zwischengespeicherte alte Logo, weil die Datei gleich heißt. Neue Adresse (`?v=2`) für Startseite und Rechner.
+
 ## 2.7.0 – 2026-12-11
 - Dashboard-Raster überarbeitet: Im Modus „Anpassen“ ist das Raster (12 Spalten) sichtbar. Widgets bleiben genau dort liegen, wo du sie ablegst, rasten beim Ziehen ein und lassen sich am ganzen Körper verschieben und an Rändern und unteren Ecken größer oder kleiner ziehen. Unter dem letzten Widget sind immer freie Reihen zum Hinziehen.
 - Fehler behoben: Nachdem ein Widget neu gezeichnet wurde (z. B. jede Minute bei Uhr und Weltuhr), ließ es sich nicht mehr ziehen.

@@ -270,6 +270,8 @@ function ensureDashboard() {
 }
 $("#dash-edit").addEventListener("click", () => setEditing(!editing));
 $("#dash-add").addEventListener("click", () => openWidgetGallery());
+$("#dash-empty-add").addEventListener("click", () => openWidgetGallery());
+$("#dash-empty-defaults").addEventListener("click", () => restoreDefaultWidgets());
 $("#wg-close").addEventListener("click", closeWidgetGallery);
 $("#wg").addEventListener("click", (e) => { if (e.target.id === "wg") closeWidgetGallery(); });
 

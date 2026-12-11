@@ -129,6 +129,10 @@ body.is-dash .dash { opacity: 1; transform: none; pointer-events: auto; visibili
 .dash-actions { display: flex; gap: 8px; align-items: center; }
 .grid-stack { max-width: 1480px; margin: 0 auto; }
 .center-note { text-align: center; margin-top: 40px; }
+.dash-empty { max-width: 420px; margin: 40px auto 0; padding: 22px; border-radius: 22px; text-align: center; background: var(--panel); }
+.dash-empty[hidden] { display: none; }
+.dash-empty p { margin: 0 0 14px; font-size: 15px; }
+.dash-empty-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 .pill {
   height: 32px; padding: 0 14px; border-radius: 999px; background: var(--glass-strong);

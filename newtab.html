@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <title>Neuer Tab</title>
-  <link rel="icon" href="icons/icon32.png">
+  <!-- ?v=2: neue Adresse, damit Chrome nicht das zwischengespeicherte alte Symbol zeigt -->
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/icon16.png?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png?v=2">
   <link rel="stylesheet" href="lib/gridstack.min.css">
   <link rel="stylesheet" href="newtab.css">
 </head>
@@ -84,6 +86,13 @@
       </div>
     </div>
     <div id="grid" class="grid-stack"></div>
+    <div id="dash-empty" class="dash-empty glass" hidden>
+      <p>Dein Dashboard ist leer.</p>
+      <div class="dash-empty-actions">
+        <button id="dash-empty-add" class="pill">+ Widget hinzufügen</button>
+        <button id="dash-empty-defaults" class="pill">Standard-Anordnung laden</button>
+      </div>
+    </div>
     <p id="dash-login" class="muted center-note" hidden>Melde dich einmal in der Better-Chrome-Seitenleiste an – dann erscheint hier dein Dashboard.</p>
   </section>
 
