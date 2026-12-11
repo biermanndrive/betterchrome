@@ -436,6 +436,8 @@ function renderHomeSettings() {
   document.querySelectorAll("#hs-scene-bg button").forEach((b) => b.classList.toggle("on", (b.dataset.sbg === "own") === ownBg));
   $("#hs-bg-block").hidden = sc.id !== "default" && !ownBg;
   document.querySelectorAll("#hs-icons button").forEach((b) => b.classList.toggle("on", b.dataset.icons === (H().iconStyle || "glass")));
+  const hideShorts = settings.youtube?.hideShorts !== false;
+  document.querySelectorAll("#hs-shorts button").forEach((b) => b.classList.toggle("on", (b.dataset.shorts === "hide") === hideShorts));
   const h = BG();
   if (document.activeElement !== $("#hs-name")) $("#hs-name").value = H().name || "";
   document.querySelectorAll("#hs-bg button").forEach((b) => b.classList.toggle("on", b.dataset.bg === h.background));
@@ -518,6 +520,12 @@ document.querySelectorAll("#hs-scene-bg button").forEach((b) => b.addEventListen
   if (sc.id === "default") return;
   setSceneBg(sc, b.dataset.sbg === "own");
   renderHomeSettings();
+}));
+document.querySelectorAll("#hs-shorts button").forEach((b) => b.addEventListener("click", () => {
+  settings.youtube = { ...(settings.youtube || {}), hideShorts: b.dataset.shorts === "hide" };
+  saveSettings();
+  renderHomeSettings();
+  toast(b.dataset.shorts === "hide" ? "Shorts werden auf YouTube ausgeblendet" : "Shorts werden wieder angezeigt");
 }));
 document.querySelectorAll("#hs-icons button").forEach((b) => b.addEventListener("click", () => {
   H().iconStyle = b.dataset.icons;

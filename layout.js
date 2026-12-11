@@ -247,6 +247,12 @@ function openSettings() {
   renderSettingsLists();
   renderListSettings();
   if (typeof renderToolSettings === "function") renderToolSettings();
+  const shortsRow = el("div", "row set-switch-row");
+  shortsRow.append(el("span", "grow", "Shorts ausblenden"), makeSwitch(settings.youtube?.hideShorts !== false, "YouTube Shorts ausblenden", (v) => {
+    settings.youtube = { ...(settings.youtube || {}), hideShorts: v };
+    saveSettings();
+  }));
+  $("#set-yt-shorts").replaceChildren(shortsRow);
   document.querySelectorAll('input[name="notify"]').forEach((r) => { r.checked = r.value === settings.notify; });
   $("#set-fn-url").value = `${BC_CONFIG.url}/functions/v1/inbox`;
   $("#set-account").textContent = currentUser?.email || "";

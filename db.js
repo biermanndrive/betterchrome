@@ -99,6 +99,8 @@ const DEFAULT_SETTINGS = {
     blueOn: true, blueTime: "20:00",
   },
   remindTab: "health",
+  // YouTube im Browser (Inhaltsskript yt-shorts.js)
+  youtube: { hideShorts: true },
   // Eigene Startseite (neuer Tab); Dashboard-Widgets liegen in der Tabelle home_widgets
   home: {
     name: "",
@@ -163,6 +165,7 @@ function mergeSettings(saved) {
   if (saved.remindTab === "health" || saved.remindTab === "events") s.remindTab = saved.remindTab;
   s.timer = { ...s.timer, ...(saved.timer || {}) };
   s.health = { ...s.health, ...(saved.health || {}) };
+  s.youtube = { ...s.youtube, ...(saved.youtube || {}) };
   // Vor 2.6.0 gab es noch keine Bilder-Galerie: „Foto des Tages“ war nur der Standard,
   // deshalb einmalig auf die mitgelieferten Bilder umstellen.
   if (saved.home && !("gallery" in saved.home) && (saved.home.background || "daily") === "daily") {

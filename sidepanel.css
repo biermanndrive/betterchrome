@@ -1500,3 +1500,7 @@ button.set-del.confirm {
 .yt-q-item .title { font-size: 12.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .yt-q-item .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yt-q-now { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--bg); flex: 0 0 auto; }
+
+/* Einstellungen: Zeile mit Schalter (z. B. YouTube Shorts) */
+.set-switch-row { gap: 10px; }
+.set-switch-row .grow { flex: 1; }

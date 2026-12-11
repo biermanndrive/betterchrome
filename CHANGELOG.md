@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.0 – 2026-12-11
+- YouTube Shorts ausblenden (neues Inhaltsskript `yt-shorts.js`, ab Seitenstart): Shorts-Regale und -Kacheln, Menüeintrag, Kanal-Reiter und Filter-Chip „Shorts“ verschwinden; Shorts-Links (auch geteilte) öffnen im normalen Player. Standard: an. Schalter in der Seitenleiste (Einstellungen → YouTube) und auf der Startseite (Zahnrad → YouTube Shorts).
+
 ## 2.8.0 – 2026-12-11
 - Widget „Claude-Limits“: aktuelle Sitzung (5 Std.) und Wochenlimits mit Rücksetzzeit, wie auf claude.ai unter Einstellungen → Nutzung. Abruf mit deiner claude.ai-Anmeldung über eine inoffizielle Schnittstelle; klappt der direkte Abruf nicht, über einen offenen claude.ai-Tab. Neues Host-Recht `https://claude.ai/*`.
 - Link-Vorlagen (21 Seiten, u. a. Claude, ChatGPT, YouTube, Twitch, GitHub, Google-Dienste, Notion, FOM, chrome://extensions): 5 davon als Topfavoriten unter der Suche, alle anderen in Quicklink-Feldern im Dashboard – zusammen mit eigenen Links. Neues Modul `home-links.js`.
