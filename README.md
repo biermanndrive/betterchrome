@@ -7,7 +7,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 - **Leselisten & Notes**: eigene Listen (umbenennen, anlegen, löschen), Unterordner, Stichworte, Listen- und Kartenansicht, Suche über Listen und Notes.
 - **YouTube-Modus**: echte YouTube-Playlists (Data API), aktuelles Video, Wiedergabeliste des Tabs, Liste „YouTube-Kanäle“, Ziehen zwischen Leselisten und Playlists.
 - **Werkzeuge unten**: Kalender (Google über iCal), Übersetzer (Chrome/DeepL), Shortcuts, To-Do, Timer (Pomodoro, Fokus, Timer), Taschenrechner (Strg+Umschalt+1), Erinnerungen mit Health (Wasser, Bewegung, Blaulicht).
-- **Startseite** (neuer Tab): ruhige Ansicht (Uhr, Begrüßung, Datum, Suche, 5 Shortcuts, Modus-Tabs) und darunter ein frei anpassbares Glas-Dashboard (Wetter, Kalender, To-Dos, Weltuhr, Quicklinks); Pop-up für Sitzung und Bildschirmzeit.
+- **Startseite** (neuer Tab): ruhige Ansicht (Uhr, Begrüßung, Datum, Suche, 5 Shortcuts, Modus-Tabs) und darunter ein frei anpassbares Glas-Dashboard im Raster (Begrüßung, Uhrzeit, Wetter, Kalender, To-Dos, Weltuhr, Quicklinks, Suche, Notiz, Bildschirmzeit – jede Art beliebig oft); Pop-up für Sitzung und Bildschirmzeit.
 - **Mitteilungen** als Windows-Mitteilung oder Chrome-Hinweis, auch bei geschlossener Seitenleiste.
 
 ## Aufbau

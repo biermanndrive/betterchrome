@@ -1,7 +1,8 @@
 "use strict";
 // ===== Startseite · Dashboard-Widgets =====================================
-// Frei anordnen: Bearbeiten → Widgets verschieben, an der Ecke größer/kleiner ziehen,
-// hinzufügen und entfernen. Anordnung und Inhalte liegen in Supabase (home_widgets).
+// Frei anordnen: „Anpassen“ → Raster wird sichtbar, Widgets am ganzen Körper verschieben,
+// an Rändern und Ecken größer/kleiner ziehen, über „+ Widget“ jede Art beliebig oft
+// hinzufügen und mit „−“ entfernen. Anordnung und Inhalte liegen in Supabase (home_widgets).
 //
 // Datenschicht: Widgets lesen ihre Daten nur über HomeData. Heute antwortet
 // Better Chrome selbst (Supabase); später kann hier dein Produktivitätssystem
@@ -128,35 +129,71 @@ function zoneOffsetMinutes(zone, at = new Date()) {
 }
 
 // ================= Widget-Arten =================
+// Jede Art lässt sich beliebig oft hinzufügen und wieder entfernen.
+// plain: ohne Glas-Kachel, nur Text auf dem Hintergrund
 const WIDGET_TYPES = {
-  weather: { name: "Wetter", w: 3, h: 4, minW: 2, minH: 2, render: renderWeatherWidget },
-  calendar: { name: "Kalender", w: 4, h: 5, minW: 2, minH: 3, render: renderCalendarWidget },
-  todos: { name: "To-Dos", w: 3, h: 5, minW: 2, minH: 2, render: renderTodosWidget },
-  worldclock: { name: "Weltuhr", w: 3, h: 4, minW: 2, minH: 2, render: renderWorldclockWidget, configure: configureWorldclock },
-  quicklinks: { name: "Quicklinks", w: 3, h: 2, minW: 1, minH: 1, multi: true, render: renderQuicklinksWidget, configure: configureQuicklinks },
+  greeting: { name: "Begrüßung", desc: "Begrüßung mit Uhrzeit, Datum und Wetter", w: 8, h: 2, minW: 3, minH: 1, plain: true, render: renderGreetingWidget },
+  clock: { name: "Uhrzeit", desc: "Große Uhr mit Datum", w: 3, h: 2, minW: 2, minH: 1, render: renderClockWidget },
+  weather: { name: "Wetter", desc: "Jetzt und die nächsten Stunden", w: 3, h: 4, minW: 2, minH: 2, render: renderWeatherWidget },
+  calendar: { name: "Kalender", desc: "Termine heute und morgen", w: 4, h: 5, minW: 2, minH: 2, render: renderCalendarWidget },
+  todos: { name: "To-Dos", desc: "Aufgaben abhaken und ergänzen", w: 3, h: 5, minW: 2, minH: 2, render: renderTodosWidget },
+  worldclock: { name: "Weltuhr", desc: "Bis zu 3 Zeitzonen mit eigenem Stadtnamen", w: 3, h: 3, minW: 2, minH: 2, render: renderWorldclockWidget, configure: configureWorldclock },
+  quicklinks: { name: "Quicklinks", desc: "Links mit kleinen Symbolen", w: 3, h: 2, minW: 1, minH: 1, render: renderQuicklinksWidget, configure: configureQuicklinks },
+  search: { name: "Suche", desc: "Websuche im Dashboard", w: 6, h: 1, minW: 3, minH: 1, maxH: 1, plain: true, render: renderSearchWidget },
+  note: { name: "Notiz", desc: "Freies Textfeld, speichert von selbst", w: 3, h: 3, minW: 2, minH: 2, render: renderNoteWidget, configure: configureTitle },
+  screentime: { name: "Bildschirmzeit", desc: "Meistbesuchte Websites heute", w: 3, h: 4, minW: 2, minH: 2, render: renderScreentimeWidget },
 };
+const WIDGET_ICONS = {
+  greeting: '<path d="M4 7h16M4 12h11M4 17h7"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  weather: '<path d="M8.5 4.5v1.6M3.5 9.5h1.6M5 6l1.1 1.1M12 6l-1.1 1.1"/><path d="M6.2 11.6a3.2 3.2 0 0 1 5.5-2.6"/><path d="M8 19.5h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19.5z"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  todos: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/>',
+  worldclock: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.2 3.6 8.5s-1 6.1-3.6 8.5M12 3.5C9.4 5.9 8.4 8.7 8.4 12s1 6.1 3.6 8.5"/>',
+  quicklinks: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/>',
+  note: '<path d="M6 4h9l4 4v12H6z"/><path d="M15 4v4h4M9 12h6M9 16h4"/>',
+  screentime: '<rect x="3.5" y="5" width="17" height="11.5" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
+};
+function widgetIcon(type, size = 22) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("width", size); s.setAttribute("height", size);
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIDGET_ICONS[type] || ""}</g>`;
+  return s;
+}
 const DEFAULT_WIDGETS = [
-  { type: "weather", x: 0, y: 0, w: 3, h: 4 },
-  { type: "calendar", x: 3, y: 0, w: 4, h: 6 },
-  { type: "todos", x: 7, y: 0, w: 3, h: 6 },
-  { type: "worldclock", x: 10, y: 0, w: 2, h: 4, config: { clocks: [{ zone: "America/New_York", label: "New York" }, { zone: "Asia/Tokyo", label: "Tokio" }] } },
-  { type: "quicklinks", x: 0, y: 4, w: 3, h: 2, config: { title: "Quicklinks", links: [{ url: "https://github.com/" }, { url: "https://www.instagram.com/" }, { url: "https://www.linkedin.com/" }] } },
-  { type: "quicklinks", x: 10, y: 4, w: 2, h: 2, config: { title: "Uni", links: [] } },
+  { type: "greeting", x: 0, y: 0, w: 8, h: 2 },
+  { type: "weather", x: 0, y: 2, w: 3, h: 4 },
+  { type: "calendar", x: 3, y: 2, w: 4, h: 6 },
+  { type: "todos", x: 7, y: 2, w: 3, h: 6 },
+  { type: "worldclock", x: 10, y: 2, w: 2, h: 4, config: { clocks: [{ zone: "America/New_York", label: "New York" }, { zone: "Asia/Tokyo", label: "Tokio" }] } },
+  { type: "quicklinks", x: 0, y: 6, w: 3, h: 2, config: { title: "Quicklinks", links: [{ url: "https://github.com/" }, { url: "https://www.instagram.com/" }, { url: "https://www.linkedin.com/" }] } },
+  { type: "quicklinks", x: 10, y: 6, w: 2, h: 2, config: { title: "Uni", links: [] } },
 ];
+const DASH_LAYOUT = 2;      // Version der Dashboard-Anordnung (settings.home.dashV)
 
 // ================= Raster =================
+// 12 Spalten à 64 px hohen Reihen. Widgets bleiben genau dort liegen, wo du sie ablegst
+// (float), und rasten beim Ziehen und Größerziehen im Raster ein.
 let grid = null;
 let widgets = [];           // [{ id, type, x, y, w, h, config }]
 let editing = false;
 const WIDGET_MODE = "default";   // vorerst ein Dashboard für alle Modi
+const GRID_COLS = 12, GRID_MARGIN = 7;
 
 function initGrid() {
   grid = GridStack.init({
-    column: 12, cellHeight: 64, margin: 7, float: false, animate: true, staticGrid: true,
-    draggable: { handle: ".w-drag" }, resizable: { handles: "se" },
+    column: GRID_COLS, cellHeight: 64, margin: GRID_MARGIN, float: true, animate: true, staticGrid: true,
+    // Gezogen wird am ganzen Widget (im Anpassen-Modus). Knöpfe und Eingabefelder sind ausgenommen.
+    draggable: { handle: ".grid-stack-item-content", cancel: "input,textarea,select,option,button,a,.w-config" },
+    resizable: { handles: "n,e,s,w,se,sw" },
     columnOpts: { breakpoints: [{ w: 760, c: 6 }] },
   }, "#grid");
   grid.on("change", (e, items) => {
+    // In der schmalen 6-Spalten-Ansicht nichts speichern, sonst ginge die 12-Spalten-Anordnung verloren
+    if (grid.getColumn() !== GRID_COLS) return;
     for (const it of items || []) {
       const w = widgets.find((x) => x.id === it.id);
       if (!w) continue;
@@ -165,8 +202,35 @@ function initGrid() {
       queueSave(w.id, { x: it.x, y: it.y, w: it.w, h: it.h });
     }
     cacheWidgets();
+    updateGridCells();
   });
   grid.on("resizestop", (e, el) => { const w = widgets.find((x) => x.id === el.gridstackNode?.id); if (w) renderWidget(w); });
+  window.addEventListener("resize", debounce(updateGridCells, 150));
+}
+
+// Sichtbares Raster im Anpassen-Modus: eine Zeile mit 12 Zellen als Hintergrundbild, nach unten wiederholt
+function updateGridCells() {
+  const g = $("#grid");
+  if (!grid || !editing) {
+    g.style.removeProperty("--cells");
+    if (grid && grid.opts.minRow) grid.updateOptions({ minRow: 0 });
+    return;
+  }
+  const cols = grid.getColumn();
+  const ch = grid.getCellHeight();
+  const W = g.clientWidth;
+  const cw = W / cols;
+  const m = GRID_MARGIN;
+  let rects = "";
+  for (let i = 0; i < cols; i++) rects += `<rect x="${(i * cw + m).toFixed(2)}" y="${m}" width="${(cw - 2 * m).toFixed(2)}" height="${ch - 2 * m}" rx="16"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${ch}"><g fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="5 5">${rects}</g></svg>`;
+  g.style.setProperty("--cells", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  g.style.setProperty("--cell-h", `${ch}px`);
+  // Unter dem letzten Widget immer ein paar freie Reihen zum Hinziehen
+  const bottom = Math.max(0, ...grid.engine.nodes.map((n) => n.y + n.h));
+  const fill = Math.ceil((window.innerHeight - g.getBoundingClientRect().top - 30) / ch);
+  const minRow = Math.max(bottom + 3, fill);
+  if (grid.opts.minRow !== minRow) grid.updateOptions({ minRow });
 }
 
 const pendingSaves = new Map();
@@ -187,16 +251,35 @@ const cacheWidgets = () => chrome.storage.local.set({ homeWidgetsCache: widgets 
 async function loadWidgets() {
   const { homeWidgetsCache } = await chrome.storage.local.get("homeWidgetsCache");
   if (homeWidgetsCache?.length && !widgets.length) { widgets = homeWidgetsCache; buildGrid(); }
+  await homeBoot;   // Anmeldung und Einstellungen sind dann geladen
   if (!currentUser) return;
   try {
     let rows = await HomeData.widgets.list(WIDGET_MODE);
     if (!rows.length) {
       rows = await HomeData.widgets.insert(DEFAULT_WIDGETS.map((w) => ({ ...w, mode: WIDGET_MODE, config: w.config || {} })));
+      setDashLayout();
+    } else if ((H().dashV || 1) < DASH_LAYOUT) {
+      rows = await upgradeLayout(rows);
     }
     widgets = rows.map(({ id, type, x, y, w, h, config }) => ({ id, type, x, y, w, h, config: config || {} }));
     cacheWidgets();
     buildGrid();
   } catch (e) { console.error(e); }
+}
+function setDashLayout() { H().dashV = DASH_LAYOUT; saveSettings(); }
+
+// Bis 2.6.0 stand die Begrüßung fest über dem Raster. Jetzt ist sie ein eigenes Widget:
+// einmalig oben einfügen und alles andere zwei Reihen nach unten schieben.
+async function upgradeLayout(rows) {
+  if (!rows.some((r) => r.type === "greeting")) {
+    const t = WIDGET_TYPES.greeting;
+    await Promise.all(rows.map((r) => HomeData.widgets.update(r.id, { y: r.y + t.h })));
+    rows.forEach((r) => { r.y += t.h; });
+    const [g] = await HomeData.widgets.insert([{ type: "greeting", mode: WIDGET_MODE, x: 0, y: 0, w: t.w, h: t.h, config: {} }]);
+    rows.unshift(g);
+  }
+  setDashLayout();
+  return rows;
 }
 
 function buildGrid() {
@@ -204,17 +287,33 @@ function buildGrid() {
   grid.removeAll(true);
   for (const w of widgets) addToGrid(w);
   grid.batchUpdate(false);
+  updateGridCells();
 }
 
-function addToGrid(w, auto = false) {
+// Aufbau eines Widgets: Inhalt (.w-main, wird neu gezeichnet) und Bearbeiten-Ebene (.w-edit, bleibt bestehen)
+function addToGrid(w) {
   const t = WIDGET_TYPES[w.type];
   if (!t) return null;
   const item = el("div", "grid-stack-item");
-  const content = el("div", "grid-stack-item-content widget glass");
+  const content = el("div", "grid-stack-item-content widget" + (t.plain ? " plain" : " glass"));
   content.dataset.type = w.type;
+  const main = el("div", "w-main");
+  const layer = el("div", "w-edit");
+  const label = el("span", "w-edit-label");
+  const rm = el("button", "w-remove", "−");
+  rm.type = "button";
+  rm.title = "Widget entfernen";
+  rm.setAttribute("aria-label", "Widget entfernen");
+  rm.addEventListener("click", () => removeWidget(w));
+  layer.append(label, rm);
+  if (t.configure) {
+    const cfg = iconBtn("pencil", "Einstellen", () => openConfig(w), "w-cfg");
+    layer.append(cfg);
+  }
+  content.append(main, layer);
   item.append(content);
   grid.el.append(item);
-  grid.makeWidget(item, { id: w.id, x: auto ? undefined : w.x, y: auto ? undefined : w.y, w: w.w, h: w.h, minW: t.minW, minH: t.minH, autoPosition: auto });
+  grid.makeWidget(item, { id: w.id, x: w.x, y: w.y, w: w.w, h: w.h, minW: t.minW, minH: t.minH, maxH: t.maxH });
   renderWidget(w);
   return item;
 }
@@ -227,69 +326,107 @@ function renderWidget(w) {
   const box = widgetEl(w.id);
   if (!box) return;
   const t = WIDGET_TYPES[w.type];
-  const head = el("div", "w-head");
-  head.append(el("span", "w-drag", widgetTitle(w)));
-  const tools = el("span", "w-tools");
-  if (t.configure) tools.append(iconBtn("pencil", "Anpassen", () => t.configure(w, box), "w-tool"));
-  tools.append(iconBtn("trash", "Widget entfernen", () => removeWidget(w), "w-tool"));
-  head.append(tools);
+  box.classList.remove("configuring");
+  const label = box.querySelector(".w-edit-label");
+  label.replaceChildren(widgetIcon(w.type, 16), el("span", null, widgetTitle(w)));
+  const main = box.querySelector(".w-main");
   const body = el("div", "w-body");
-  box.replaceChildren(head, body);
+  if (t.plain) main.replaceChildren(body);
+  else {
+    const head = el("div", "w-head");
+    head.append(el("span", "w-title", widgetTitle(w)));
+    main.replaceChildren(head, body);
+  }
   try { t.render(w, body); } catch (e) { console.error(e); body.replaceChildren(el("p", "muted", "Widget konnte nicht geladen werden.")); }
 }
 function widgetTitle(w) {
-  if (w.type === "quicklinks") return w.config.title || "Quicklinks";
-  return WIDGET_TYPES[w.type].name;
+  return (w.config && w.config.title) || WIDGET_TYPES[w.type].name;
 }
 // Neu zeichnen – aber nicht, solange du gerade in einem Widget etwas einstellst oder eintippst
 function rerenderType(type) {
+  if (!grid) return;
   widgets.filter((w) => w.type === type).forEach((w) => {
     const box = widgetEl(w.id);
-    if (box && (box.querySelector(".w-config, .ql-form") || box.contains(document.activeElement))) return;
+    if (box && (box.classList.contains("configuring") || box.querySelector(".w-config, .ql-form") || box.contains(document.activeElement))) return;
     renderWidget(w);
   });
 }
 
-// ---------- Bearbeiten ----------
+// Einstellungen eines Widgets: Bearbeiten-Ebene dafür ausblenden, Formular im Widget zeigen
+function openConfig(w) {
+  const box = widgetEl(w.id);
+  const t = WIDGET_TYPES[w.type];
+  if (!box || !t.configure) return;
+  box.classList.add("configuring");
+  t.configure(w, box);
+}
+
+// ---------- Anpassen ----------
 function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
   grid.setStatic(!on);
-  $("#dash-edit").textContent = on ? "Fertig" : "Bearbeiten";
-  $("#dash-add").hidden = !on;
-  if (!on) { $("#add-menu").hidden = true; flushSaves(); widgets.forEach(renderWidget); }
+  $("#dash-edit").textContent = on ? "Fertig" : "Anpassen";
+  updateGridCells();
+  if (!on) { flushSaves(); widgets.forEach(renderWidget); }
 }
 
-function openAddMenu() {
-  const menu = $("#add-menu");
-  const present = new Set(widgets.map((w) => w.type));
-  menu.replaceChildren(...Object.entries(WIDGET_TYPES).map(([type, t]) => {
-    const b = el("button", "add-item", t.name);
-    const taken = !t.multi && present.has(type);
-    b.disabled = taken;
-    if (taken) b.title = "Ist schon auf dem Dashboard";
-    b.addEventListener("click", () => { menu.hidden = true; addWidget(type); });
+function openWidgetGallery() {
+  const list = $("#wg-list");
+  list.replaceChildren(...Object.entries(WIDGET_TYPES).map(([type, t]) => {
+    const b = el("button", "wg-item");
+    b.type = "button";
+    const ic = el("span", "wg-icon");
+    ic.append(widgetIcon(type, 24));
+    const txt = el("span", "wg-txt");
+    txt.append(el("span", "wg-name", t.name), el("span", "wg-desc", t.desc));
+    const n = widgets.filter((x) => x.type === type).length;
+    if (n) txt.append(el("span", "wg-count", `${n}× auf dem Dashboard`));
+    b.append(ic, txt);
+    b.addEventListener("click", () => { closeWidgetGallery(); addWidget(type); });
     return b;
   }));
-  const r = $("#dash-add").getBoundingClientRect();
-  menu.style.top = `${r.bottom + 8}px`;
-  menu.style.right = `${window.innerWidth - r.right}px`;
-  menu.hidden = false;
+  $("#wg").hidden = false;
+}
+function closeWidgetGallery() { $("#wg").hidden = true; }
+
+// Erster freier Platz von oben links, an dem das Widget in voller Größe passt
+function freeSpot(w, h) {
+  const cols = grid.getColumn();
+  w = Math.min(w, cols);
+  for (let y = 0; y < 400; y++) for (let x = 0; x + w <= cols; x++) if (grid.isAreaEmpty(x, y, w, h)) return { x, y };
+  return { x: 0, y: grid.engine.getRow() };
+}
+
+function defaultConfig(type) {
+  if (type === "quicklinks") return { title: "Quicklinks", links: [] };
+  if (type === "worldclock") return { clocks: [] };
+  if (type === "note") return { text: "" };
+  return {};
 }
 
 async function addWidget(type) {
+  if (!currentUser) return toast("Bitte zuerst in der Seitenleiste anmelden", { error: true });
   const t = WIDGET_TYPES[type];
-  const config = type === "quicklinks" ? { title: "Quicklinks", links: [] } : type === "worldclock" ? { clocks: [] } : {};
+  if (!editing) setEditing(true);
+  const config = defaultConfig(type);
+  const w0 = Math.min(t.w, grid.getColumn());
+  const spot = freeSpot(w0, t.h);
   try {
-    const [row] = await HomeData.widgets.insert([{ type, mode: WIDGET_MODE, x: 0, y: 0, w: t.w, h: t.h, config }]);
-    const w = { id: row.id, type, x: 0, y: 0, w: t.w, h: t.h, config };
+    const [row] = await HomeData.widgets.insert([{ type, mode: WIDGET_MODE, x: spot.x, y: spot.y, w: w0, h: t.h, config }]);
+    const w = { id: row.id, type, x: spot.x, y: spot.y, w: w0, h: t.h, config };
     widgets.push(w);
-    const item = addToGrid(w, true);
+    const item = addToGrid(w);
     const n = item?.gridstackNode;
-    if (n) { Object.assign(w, { x: n.x, y: n.y }); queueSave(w.id, { x: n.x, y: n.y }); }
+    if (n && (n.x !== w.x || n.y !== w.y)) { Object.assign(w, { x: n.x, y: n.y }); queueSave(w.id, { x: n.x, y: n.y }); }
     cacheWidgets();
-    item?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    if (t.configure) t.configure(w, widgetEl(w.id));
+    updateGridCells();
+    if (item) {
+      item.classList.add("just-added");
+      setTimeout(() => item.classList.remove("just-added"), 1800);
+      item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    if (type === "quicklinks" || type === "worldclock") openConfig(w);
   } catch { /* gemeldet */ }
 }
 
@@ -298,14 +435,17 @@ async function removeWidget(w) {
   if (item) grid.removeWidget(item);
   widgets = widgets.filter((x) => x.id !== w.id);
   cacheWidgets();
+  updateGridCells();
   try { await HomeData.widgets.remove(w.id); } catch { return toast("Entfernen fehlgeschlagen", { error: true }); }
   toast(`„${widgetTitle(w)}“ entfernt`, {
     undo: async () => {
-      const [row] = await HomeData.widgets.insert([{ type: w.type, mode: WIDGET_MODE, x: w.x, y: w.y, w: w.w, h: w.h, config: w.config }]);
-      const back = { ...w, id: row.id };
+      const spot = grid.isAreaEmpty(w.x, w.y, w.w, w.h) ? { x: w.x, y: w.y } : freeSpot(w.w, w.h);
+      const [row] = await HomeData.widgets.insert([{ type: w.type, mode: WIDGET_MODE, x: spot.x, y: spot.y, w: w.w, h: w.h, config: w.config }]);
+      const back = { ...w, ...spot, id: row.id };
       widgets.push(back);
       addToGrid(back);
       cacheWidgets();
+      updateGridCells();
     },
   });
 }
@@ -314,6 +454,28 @@ async function saveConfig(w) {
   cacheWidgets();
   try { await HomeData.widgets.update(w.id, { config: w.config }); }
   catch { toast("Speichern fehlgeschlagen", { error: true }); }
+}
+
+// Gemeinsames Formular: Titel eines Widgets ändern (z. B. Notiz)
+function configureTitle(w, box) {
+  const body = box.querySelector(".w-body");
+  const form = el("form", "w-config");
+  const title = el("input", "field");
+  title.placeholder = WIDGET_TYPES[w.type].name;
+  title.value = w.config.title || "";
+  const save = el("button", "pill", "OK");
+  const row = el("div", "row");
+  row.append(title, save);
+  form.append(el("label", "w-config-label", "Titel"), row);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    w.config.title = title.value.trim();
+    saveConfig(w);
+    renderWidget(w);
+  });
+  form.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
+  body.replaceChildren(form);
+  title.focus();
 }
 
 // ================= Wetter =================
@@ -425,7 +587,7 @@ function renderWorldclockWidget(w, body) {
   const clocks = (w.config.clocks || []).slice(0, 3);
   if (!clocks.length) {
     const b = el("button", "pill", "Uhren wählen");
-    b.addEventListener("click", () => configureWorldclock(w, widgetEl(w.id)));
+    b.addEventListener("click", () => openConfig(w));
     body.append(el("p", "muted", "Bis zu 3 Zeitzonen."), b);
     return;
   }
@@ -469,6 +631,7 @@ function configureWorldclock(w, box) {
     saveConfig(w);
     renderWidget(w);
   });
+  form.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
   body.replaceChildren(form);
 }
 
@@ -482,7 +645,7 @@ function quickFavicon(url) {
 function renderQuicklinksWidget(w, body) {
   const links = w.config.links || [];
   const box = el("div", "ql-grid");
-  links.forEach((l, i) => {
+  for (const l of links) {
     const a = el("a", "ql");
     a.href = l.url;
     a.title = l.name || hostOf(l.url);
@@ -490,21 +653,9 @@ function renderQuicklinksWidget(w, body) {
     img.src = quickFavicon(l.url);
     img.alt = "";
     a.append(img);
-    if (editing) {
-      const x = el("button", "ql-x", "×");
-      x.title = "Link entfernen";
-      x.addEventListener("click", (e) => {
-        e.preventDefault(); e.stopPropagation();
-        const [removed] = w.config.links.splice(i, 1);
-        saveConfig(w); renderWidget(w);
-        toast("Link entfernt", { undo: () => { w.config.links.splice(i, 0, removed); saveConfig(w); renderWidget(w); } });
-      });
-      a.append(x);
-      a.addEventListener("click", (e) => e.preventDefault());
-    }
     box.append(a);
-  });
-  // „+“ zum Hinzufügen – immer da, damit Quicklinks schnell ergänzt sind
+  }
+  // „+“ zum schnellen Hinzufügen
   const add = el("button", "ql ql-add", "+");
   add.title = "Link hinzufügen";
   add.addEventListener("click", () => {
@@ -514,36 +665,150 @@ function renderQuicklinksWidget(w, body) {
     form.append(input);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      let url = input.value.trim();
+      const url = normalizeLink(input.value);
       if (!url) return;
-      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-      if (!isWebUrl(url)) return toast("Bitte eine Webadresse eingeben", { error: true });
       (w.config.links = w.config.links || []).push({ url });
       saveConfig(w); renderWidget(w);
     });
-    input.addEventListener("keydown", (e) => { if (e.key === "Escape") renderWidget(w); });
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
     body.replaceChildren(form);
     input.focus();
   });
   box.append(add);
   body.append(box);
 }
+function normalizeLink(raw) {
+  let url = (raw || "").trim();
+  if (!url) return null;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  if (!isWebUrl(url)) { toast("Bitte eine Webadresse eingeben", { error: true }); return null; }
+  return url;
+}
+// Einstellungen: Titel, Links entfernen/sortieren, neue Links
 function configureQuicklinks(w, box) {
   const body = box.querySelector(".w-body");
   const form = el("form", "w-config");
   const title = el("input", "field");
   title.placeholder = "Titel des Felds";
   title.value = w.config.title || "";
-  const save = el("button", "pill", "OK");
-  const row = el("div", "row");
-  row.append(title, save);
-  form.append(row);
+  const links = [...(w.config.links || [])];
+  const list = el("ul", "ql-edit");
+  const drawList = () => {
+    list.replaceChildren(...links.map((l, i) => {
+      const li = el("li");
+      const img = el("img"); img.src = quickFavicon(l.url); img.alt = "";
+      const x = el("button", "ql-del", "×");
+      x.type = "button";
+      x.title = "Link entfernen";
+      x.addEventListener("click", () => { links.splice(i, 1); drawList(); });
+      li.append(img, el("span", "ql-host", hostOf(l.url)), x);
+      return li;
+    }));
+  };
+  drawList();
+  const addRow = el("div", "row");
+  const input = el("input", "field");
+  input.placeholder = "Link hinzufügen, z. B. youtube.com";
+  const addBtn = el("button", "pill", "+");
+  addBtn.type = "button";
+  const addLink = () => { const url = normalizeLink(input.value); if (!url) return; links.push({ url }); input.value = ""; drawList(); input.focus(); };
+  addBtn.addEventListener("click", addLink);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (input.value.trim()) addLink(); else form.requestSubmit(); } });
+  addRow.append(input, addBtn);
+  const save = el("button", "pill", "Fertig");
+  form.append(el("label", "w-config-label", "Titel"), title, list, addRow, save);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (input.value.trim()) { const url = normalizeLink(input.value); if (url) links.push({ url }); }
     w.config.title = title.value.trim() || "Quicklinks";
+    w.config.links = links;
     saveConfig(w);
     renderWidget(w);
   });
+  form.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); renderWidget(w); } });
   body.replaceChildren(form);
   title.focus();
+}
+
+// ================= Begrüßung =================
+let greetWxLoading = false;
+function renderGreetingWidget(w, body) {
+  const now = new Date();
+  const parts = [`${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`, dateText(now)];
+  if (lastWeather) parts.push(`${Math.round(lastWeather.temp)}° ${wxText(lastWeather.icon)} in ${lastWeather.city}`);
+  body.classList.add("greet-w");
+  body.append(el("div", "d-greeting", `${greetingText(now)}.`), el("div", "d-sub", parts.join(" · ")));
+  // Wetter auch ohne Wetter-Widget nachladen (zwischengespeichert)
+  const city = H().city;
+  if (!lastWeather && city && !greetWxLoading) {
+    greetWxLoading = true;
+    HomeData.weather.get(city)
+      .then((d) => { lastWeather = { ...d, city: city.name }; rerenderType("greeting"); })
+      .catch(() => {})
+      .finally(() => { greetWxLoading = false; });
+  }
+}
+
+// ================= Uhrzeit =================
+function renderClockWidget(w, body) {
+  const now = new Date();
+  body.classList.add("clock-w");
+  body.append(
+    el("div", "clock-w-time", now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })),
+    el("div", "clock-w-date", now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })),
+  );
+}
+
+// ================= Suche =================
+function renderSearchWidget(w, body) {
+  const form = el("form", "search glass search-w");
+  form.setAttribute("role", "search");
+  form.append(widgetIcon("search", 20));
+  const input = el("input");
+  input.type = "search";
+  input.placeholder = "Im Web suchen";
+  input.autocomplete = "off";
+  input.setAttribute("aria-label", "Suchen");
+  form.append(input);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    if (isWebUrl(text)) { location.href = text; return; }
+    if (chrome.search?.query) chrome.search.query({ text, disposition: "CURRENT_TAB" });
+    else location.href = `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+  });
+  body.append(form);
+}
+
+// ================= Notiz =================
+function renderNoteWidget(w, body) {
+  const ta = el("textarea", "note-w");
+  ta.placeholder = "Notiz …";
+  ta.value = w.config.text || "";
+  const save = debounce(() => { w.config.text = ta.value; saveConfig(w); }, 700);
+  ta.addEventListener("input", save);
+  ta.addEventListener("blur", () => { if (ta.value !== (w.config.text || "")) { w.config.text = ta.value; saveConfig(w); } });
+  body.append(ta);
+}
+
+// ================= Bildschirmzeit =================
+async function renderScreentimeWidget(w, body) {
+  const { screenTime } = await chrome.storage.local.get("screenTime");
+  const domains = screenTime?.day === dayKeyHome() ? screenTime.domains : {};
+  const entries = Object.entries(domains).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((n, [, sec]) => n + sec, 0);
+  const max = entries[0]?.[1] || 1;
+  const head = el("div", "st-w-total");
+  head.append(el("span", "st-w-sum", fmtDur(total)), el("span", "muted", " heute in Chrome"));
+  const list = el("ul", "st-list");
+  list.append(...entries.slice(0, 10).map(([d, sec]) => {
+    const li = el("li", "st-row");
+    const img = el("img", "fav"); img.src = quickFavicon(`https://${d}/`); img.alt = "";
+    const bar = el("span", "st-bar"); const fill = el("i"); fill.style.width = `${Math.round((sec / max) * 100)}%`; bar.append(fill);
+    li.append(img, el("span", "st-dom", d), bar, el("span", "st-time", fmtDur(sec)));
+    return li;
+  }));
+  if (!entries.length) list.append(el("li", "muted empty", "Heute noch nichts gemessen."));
+  body.replaceChildren(head, list);
 }

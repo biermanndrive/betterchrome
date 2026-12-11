@@ -75,13 +75,9 @@
   <!-- Dashboard -->
   <section id="dash" class="dash" aria-label="Dashboard">
     <div class="dash-head">
-      <div class="dash-hello">
-        <div id="d-greeting" class="d-greeting"></div>
-        <div id="d-sub" class="d-sub"></div>
-      </div>
       <div class="dash-actions">
-        <button id="dash-add" class="pill" hidden>+ Widget</button>
-        <button id="dash-edit" class="pill">Bearbeiten</button>
+        <button id="dash-add" class="pill">+ Widget</button>
+        <button id="dash-edit" class="pill" title="Widgets verschieben, größer/kleiner ziehen und entfernen">Anpassen</button>
         <button id="dash-up" class="round glass" title="Zurück zur Startseite" aria-label="Zurück zur Startseite">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -91,7 +87,14 @@
     <p id="dash-login" class="muted center-note" hidden>Melde dich einmal in der Better-Chrome-Seitenleiste an – dann erscheint hier dein Dashboard.</p>
   </section>
 
-  <div id="add-menu" class="pop glass add-menu" hidden></div>
+  <!-- Widget hinzufügen -->
+  <div id="wg" class="modal" hidden>
+    <div class="modal-card glass wg-card" role="dialog" aria-label="Widget hinzufügen">
+      <header class="panel-head"><h2>Widget hinzufügen</h2><button id="wg-close" class="x-btn" aria-label="Schließen">×</button></header>
+      <p class="muted small wg-hint">Das Widget landet auf dem nächsten freien Platz im Raster. Danach kannst du es frei verschieben und an den Rändern größer oder kleiner ziehen. Jede Art geht beliebig oft.</p>
+      <div id="wg-list" class="wg-list"></div>
+    </div>
+  </div>
 
   <a id="credit" class="credit" target="_blank" rel="noopener" hidden></a>
 

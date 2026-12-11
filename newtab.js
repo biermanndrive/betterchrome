@@ -38,14 +38,9 @@ function startClock() {
   setTimeout(() => { tick(); setInterval(tick, 60000); }, 60000 - (Date.now() % 60000) + 50);
 }
 
+// Begrüßung und Uhr sind Widgets im Dashboard – jede Minute neu zeichnen
 function updateDashHeader() {
-  const now = new Date();
-  $("#d-greeting").textContent = `${greetingText(now)}.`;
-  const parts = [`${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`, dateText(now)];
-  if (typeof lastWeather !== "undefined" && lastWeather) {
-    parts.push(`${Math.round(lastWeather.temp)}° ${wxText(lastWeather.icon)} in ${lastWeather.city}`);
-  }
-  $("#d-sub").textContent = parts.join(" · ");
+  if (typeof rerenderType === "function" && grid) { rerenderType("greeting"); rerenderType("clock"); }
 }
 
 // ================= Hintergrund =================
@@ -241,7 +236,7 @@ function setView(next) {
 const isInteractive = (t) => !!t.closest("a, button, input, textarea, select, form, nav, .pop, .modal, .topbar");
 
 document.addEventListener("wheel", (e) => {
-  if (!$("#hs").hidden) return;
+  if (!$("#hs").hidden || !$("#wg").hidden) return;
   if (view === "calm" && e.deltaY > 15) setView("dash");
   else if (view === "dash" && e.deltaY < -15 && $("#dash").scrollTop <= 0 && !editing && !e.target.closest(".w-body, .pop")) setView("calm");
 }, { passive: true });
@@ -255,6 +250,7 @@ document.addEventListener("keydown", (e) => {
   const typing = e.target.closest("input, textarea, select");
   if (e.key === "Escape") {
     if (!$("#hs").hidden) return closeHomeSettings();
+    if (!$("#wg").hidden) return closeWidgetGallery();
     if (!$("#session-pop").hidden) return toggleSessionPop(false);
     if (editing) return setEditing(false);
     if (view === "dash") return setView("calm");
@@ -273,8 +269,9 @@ function ensureDashboard() {
   loadWidgets();
 }
 $("#dash-edit").addEventListener("click", () => setEditing(!editing));
-$("#dash-add").addEventListener("click", (e) => { e.stopPropagation(); $("#add-menu").hidden ? openAddMenu() : ($("#add-menu").hidden = true); });
-document.addEventListener("click", (e) => { if (!e.target.closest("#add-menu, #dash-add")) $("#add-menu").hidden = true; });
+$("#dash-add").addEventListener("click", () => openWidgetGallery());
+$("#wg-close").addEventListener("click", closeWidgetGallery);
+$("#wg").addEventListener("click", (e) => { if (e.target.id === "wg") closeWidgetGallery(); });
 
 // ================= Einstellungen der Startseite =================
 function openHomeSettings() {
@@ -398,7 +395,8 @@ function renderAll() {
   renderShortcuts();
 }
 
-(async () => {
+// Start: Einstellungen, Anmeldung; das Dashboard wartet darauf (homeBoot)
+const homeBoot = (async () => {
   await loadLocalSettings();
   renderAll();
   startClock();
@@ -418,5 +416,5 @@ function renderAll() {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   tick();
-  if (dashReady && view === "dash") { rerenderType("todos"); rerenderType("calendar"); rerenderType("weather"); }
+  if (dashReady && view === "dash") ["todos", "calendar", "weather", "screentime", "greeting", "clock"].forEach(rerenderType);
 });

@@ -106,6 +106,7 @@ const DEFAULT_SETTINGS = {
     background: "gallery",          // gallery (mitgelieferte Bilder) | daily (Foto des Tages) | custom (eigenes Bild in Supabase) | gradient
     gallery: "bergtal",             // gewähltes Bild aus wallpapers/ (siehe WALLPAPERS in newtab.js)
     bgRotate: "off",                // off | day (täglich wechseln) | tab (bei jedem neuen Tab)
+    dashV: 1,                       // Version der Dashboard-Anordnung (2 = Begrüßung als Widget)
     customBg: null,                 // Pfad im Storage-Bucket "wallpapers"
     city: null,                     // { name, lat, lon } für das Wetter (Bright Sky)
     shortcuts: [

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 – 2026-12-11
+- Dashboard-Raster überarbeitet: Im Modus „Anpassen“ ist das Raster (12 Spalten) sichtbar. Widgets bleiben genau dort liegen, wo du sie ablegst, rasten beim Ziehen ein und lassen sich am ganzen Körper verschieben und an Rändern und unteren Ecken größer oder kleiner ziehen. Unter dem letzten Widget sind immer freie Reihen zum Hinziehen.
+- Fehler behoben: Nachdem ein Widget neu gezeichnet wurde (z. B. jede Minute bei Uhr und Weltuhr), ließ es sich nicht mehr ziehen.
+- „+ Widget“ öffnet eine Auswahl mit allen Widget-Arten; jede Art geht beliebig oft. Neu: Begrüßung, Uhrzeit, Suche, Notiz, Bildschirmzeit (zusätzlich zu Wetter, Kalender, To-Dos, Weltuhr, Quicklinks). Entfernen über „−“ (mit Rückgängig).
+- Die Begrüßung über dem Dashboard ist jetzt selbst ein Widget; bestehende Anordnungen werden einmalig um sie ergänzt und zwei Reihen nach unten geschoben.
+- Quicklinks einstellen (Stift): Titel ändern, Links entfernen und hinzufügen.
+
 ## 2.6.0 – 2026-12-10
 - Startseite: drei mitgelieferte Hintergrundbilder („Bergtal“, „Gipfel“, „Abendlager“) im Ordner `wallpapers/`, wählbar über Einstellungen → Hintergrund → „Bilder“ mit Vorschaubildern.
 - „Bild wechseln“: nie, täglich oder bei jedem neuen Tab (dann immer ein anderes als zuletzt).
