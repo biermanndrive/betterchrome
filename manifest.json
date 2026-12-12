@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Chrome",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "Leseliste, Inbox, Notes, To-Do, Kalender, Übersetzer, Timer, Rechner, Health-Erinnerungen, YouTube-Playlists und eigene Startseite.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -95,6 +95,15 @@
         "yt-shorts.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "ig-seek.js"
+      ],
+      "run_at": "document_idle"
     }
   ]
 }

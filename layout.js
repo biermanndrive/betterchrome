@@ -253,6 +253,12 @@ function openSettings() {
     saveSettings();
   }));
   $("#set-yt-shorts").replaceChildren(shortsRow);
+  const igRow = el("div", "row set-switch-row");
+  igRow.append(el("span", "grow", "Spulleiste für Reels"), makeSwitch(settings.instagram?.seekBar !== false, "Instagram-Spulleiste", (v) => {
+    settings.instagram = { ...(settings.instagram || {}), seekBar: v };
+    saveSettings();
+  }));
+  $("#set-ig-seek").replaceChildren(igRow);
   document.querySelectorAll('input[name="notify"]').forEach((r) => { r.checked = r.value === settings.notify; });
   $("#set-fn-url").value = `${BC_CONFIG.url}/functions/v1/inbox`;
   $("#set-account").textContent = currentUser?.email || "";

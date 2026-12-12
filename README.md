@@ -20,6 +20,7 @@ Persönliche Chrome-Erweiterung (Manifest V3) als zentrale Arbeitsumgebung in de
 | `tools.js`, `timer.js`, `health.js`, `youtube.js` | Kalender/Übersetzer/Shortcuts, Timer, Health, YouTube-Modus |
 | `yt-queue.js` | Inhaltsskript auf youtube.com (liest die Wiedergabeliste) |
 | `yt-shorts.js` | Inhaltsskript auf youtube.com: Shorts ausblenden, Shorts-Links im normalen Player |
+| `ig-seek.js` | Inhaltsskript auf instagram.com: Spulleiste für Reels und Videos (−10 s, +10 s, Letzte 10 s) |
 | `newtab.html/.css/.js` | Startseite (neuer Tab): Ansichten, Hintergrund, Einstellungen |
 | `home-links.js` | Link-Vorlagen, Topfavoriten und Liquid-Glass-Symbole (aus Favicons) |
 | `home-widgets.js`, `home-cal.js`, `home-session.js` | Dashboard-Widgets mit Datenschicht `HomeData`, Termine, Sitzungs-/Bildschirmzeit-Pop-up |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.10.0 – 2026-12-12
+- Instagram: Spulleiste über Reels und Videos (neues Inhaltsskript `ig-seek.js`). Fortschrittsbalken zum Klicken und Ziehen mit Zeitanzeige, „−10 s“, „+10 s“ und „Letzte 10 s“; Tastatur Umschalt + ←/→. Die Leiste liegt fest über dem Video, fängt ihre Klicks selbst ab (Instagram pausiert/liked dabei nicht) und verschwindet, wenn etwas über dem Video liegt. Standard: an. Schalter in der Seitenleiste (Einstellungen → Instagram) und auf der Startseite (Zahnrad → Instagram-Spulleiste).
+
 ## 2.9.0 – 2026-12-11
 - YouTube Shorts ausblenden (neues Inhaltsskript `yt-shorts.js`, ab Seitenstart): Shorts-Regale und -Kacheln, Menüeintrag, Kanal-Reiter und Filter-Chip „Shorts“ verschwinden; Shorts-Links (auch geteilte) öffnen im normalen Player. Standard: an. Schalter in der Seitenleiste (Einstellungen → YouTube) und auf der Startseite (Zahnrad → YouTube Shorts).
 

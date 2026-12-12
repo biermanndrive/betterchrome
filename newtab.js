@@ -438,6 +438,8 @@ function renderHomeSettings() {
   document.querySelectorAll("#hs-icons button").forEach((b) => b.classList.toggle("on", b.dataset.icons === (H().iconStyle || "glass")));
   const hideShorts = settings.youtube?.hideShorts !== false;
   document.querySelectorAll("#hs-shorts button").forEach((b) => b.classList.toggle("on", (b.dataset.shorts === "hide") === hideShorts));
+  const igSeek = settings.instagram?.seekBar !== false;
+  document.querySelectorAll("#hs-igseek button").forEach((b) => b.classList.toggle("on", (b.dataset.igseek === "on") === igSeek));
   const h = BG();
   if (document.activeElement !== $("#hs-name")) $("#hs-name").value = H().name || "";
   document.querySelectorAll("#hs-bg button").forEach((b) => b.classList.toggle("on", b.dataset.bg === h.background));
@@ -526,6 +528,11 @@ document.querySelectorAll("#hs-shorts button").forEach((b) => b.addEventListener
   saveSettings();
   renderHomeSettings();
   toast(b.dataset.shorts === "hide" ? "Shorts werden auf YouTube ausgeblendet" : "Shorts werden wieder angezeigt");
+}));
+document.querySelectorAll("#hs-igseek button").forEach((b) => b.addEventListener("click", () => {
+  settings.instagram = { ...(settings.instagram || {}), seekBar: b.dataset.igseek === "on" };
+  saveSettings();
+  renderHomeSettings();
 }));
 document.querySelectorAll("#hs-icons button").forEach((b) => b.addEventListener("click", () => {
   H().iconStyle = b.dataset.icons;
