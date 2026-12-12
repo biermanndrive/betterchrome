@@ -116,3 +116,55 @@ Wird bei jeder neuen Funktion ergänzt.
 - **Taschenrechner** systemweit per Strg + Umschalt + 1
 - **Erinnerungen** (Timer, Health) als Windows-Mitteilungen
 - **Alles synchron in Supabase**: Einstellungen, Listen, Notizen, Inbox, To-dos, Widgets, Bildschirmzeit, eigenes Hintergrundbild
+
+---
+
+## Verknüpfungen, Konten und Technik
+
+Was die Erweiterung braucht, um alles nutzen zu können.
+
+### Grundlage (nötig)
+- **Google Chrome am PC oder Mac**: Die Erweiterung ist als „entpackte Erweiterung“ geladen (chrome://extensions → Entwicklermodus → „Entpackte Erweiterung laden“).
+- **Supabase** (Konto und Projekt, kostenloser Tarif reicht):
+  - Anmeldung bei Better Chrome mit E-Mail und Passwort
+  - Datenbank für Inbox, Leselisten, Notizen, To-dos, Einstellungen, Widgets, Wasser und Bildschirmzeit
+  - Speicher für Fotos aus der Inbox und das eigene Hintergrundbild
+  - Supabase-Funktion „inbox“, die die Daten vom iPhone annimmt
+  - In der Erweiterung steht nur der öffentliche Schlüssel des Projekts (`config.js`).
+
+### Mit Konto oder Schlüssel (optional, je Funktion)
+- **Google Kalender** (Kalender-Werkzeug, Kalender-Widget): die geheime iCal-Adresse deines Kalenders. Du findest sie in den Google-Kalender-Einstellungen unter „Privatadresse im iCal-Format“ und trägst sie in der Seitenleiste ein. Die Erweiterung liest nur.
+- **YouTube-Playlists** (YouTube-Modus):
+  - Google-Konto und ein eigenes Projekt in der Google Cloud Console mit aktivierter YouTube Data API v3 und einer OAuth-Client-ID
+  - Die Client-ID trägst du in der Seitenleiste ein, angemeldet wird über Chrome.
+- **DeepL** (Übersetzer): eigener API-Schlüssel (DeepL API Free reicht), nur lokal gespeichert. Ohne Schlüssel gibt es die Chrome-eigene Übersetzung (lädt Sprachpakete) oder Google Übersetzer im Browser.
+- **Claude** (Widget Claude-Limits): Anmeldung bei claude.ai im selben Chrome und ein Pro- oder Max-Abo. Das Widget nutzt eine inoffizielle Schnittstelle von claude.ai.
+- **iPhone-Kurzbefehl** (Inbox): die App „Kurzbefehle“ auf dem iPhone, die Adresse der Supabase-Funktion und ein persönlicher Schlüssel aus den Einstellungen der Seitenleiste.
+- **Windows-Mitteilungen**: In den Windows-Einstellungen müssen Mitteilungen von Chrome erlaubt sein, und „Nicht stören“ darf nicht aktiv sein.
+
+### Ohne Konto und ohne Schlüssel
+- **Wetter**:
+  - Bright Sky, freie Schnittstelle zu den Daten des Deutschen Wetterdienstes
+  - Der Ort wird über die Ortssuche von Open-Meteo in Koordinaten umgewandelt.
+- **Foto des Tages**: Bilderarchiv von Bing
+- **Website-Symbole und Glas-Symbole**: aus Chromes eigenem Symbol-Speicher
+- **YouTube Shorts ausblenden und Instagram-Spulleiste**: laufen direkt auf youtube.com bzw. instagram.com
+- **Sitzungsdaten, Bildschirmzeit, Verlauf**: kommen aus Chrome selbst; die Bildschirmzeit wird danach in Supabase gespeichert.
+
+### Chrome-Berechtigungen (wozu)
+- **Seitenleiste, Neuer Tab**: eigene Seitenleiste und Startseite
+- **Leseliste, Lesezeichen**: einmalige Übernahme der Chrome-Leseliste
+- **Tabs, Verlauf, Sitzungen**: aktuellen Tab speichern, zuletzt geschlossene Tabs, besuchte Seiten, Bildschirmzeit
+- **Speicher**: lokale Kopie für schnellen Start
+- **Favicons**: Symbole der Websites
+- **Identität**: Google-Anmeldung für YouTube
+- **Mitteilungen, Wecker, Leerlauf**: Erinnerungen, Timer, Pause bei Abwesenheit
+- **Skripte**: YouTube-Wiedergabeliste lesen, Claude-Limits über einen offenen claude.ai-Tab
+- **Suche**: Websuche mit der Standard-Suchmaschine
+- **System (CPU, Arbeitsspeicher)**: Auslastung im Sitzungs-Pop-up
+- **Websites**: DeepL, Google Kalender und Google-APIs, Supabase, claude.ai, YouTube, Instagram, Bing, Open-Meteo, Bright Sky
+
+### Entwicklung und Pflege (bei dir)
+- **GitHub**: Repository `biermanndrive/betterchrome` (öffentlich) mit Quellcode, Änderungsprotokoll und dieser Liste. Claude lädt jede Änderung dort hoch.
+- **Claude-Projekt „Productivity System“**: Pläne, Ideenlisten und diese Funktionsliste. Claude ist dort mit GitHub und Supabase verbunden und ändert darüber Code, Datenbank und Supabase-Funktion.
+- **Update installieren**: ZIP entpacken (oder Repository herunterladen), dann unter chrome://extensions bei Better Chrome auf „Neu laden“.
